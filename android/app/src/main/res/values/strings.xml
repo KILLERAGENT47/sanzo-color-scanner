@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Sanzo Color Scanner</string>
+    <string name="title_activity_main">Sanzo Color Scanner</string>
+    <string name="package_name">com.sanzo.colorscanner</string>
+    <string name="custom_url_scheme">com.sanzo.colorscanner</string>
+</resources>

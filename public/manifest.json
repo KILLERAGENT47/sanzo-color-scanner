@@ -1,0 +1,25 @@
+{
+  "name": "Sanzo Color Scanner",
+  "short_name": "Sanzo Scan",
+  "description": "Identify clothing colours with your camera and find matching palettes from Sanzo Wada's A Dictionary of Color Combinations.",
+  "start_url": "/sanzo-color-scanner/",
+  "scope": "/sanzo-color-scanner/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f6f4",
+  "theme_color": "#141414",
+  "icons": [
+    {
+      "src": "/sanzo-color-scanner/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/sanzo-color-scanner/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
