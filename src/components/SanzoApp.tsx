@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Bookmark, Camera, Grid2x2, Home, ImagePlus, Search, Shirt } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Camera, Home, ImagePlus, Search, Shirt } from "lucide-react";
+import { BottomNav } from "@/components/BottomNav";
 import { BrowseView } from "@/components/BrowseView";
 import { CameraView } from "@/components/CameraView";
 import { ColorMatchSheet } from "@/components/ColorMatchSheet";
@@ -10,7 +11,7 @@ import { RegionSelector } from "@/components/RegionSelector";
 import { ResultsView } from "@/components/ResultsView";
 import { SizeSelector } from "@/components/SizeSelector";
 import { findClosestColors } from "@/lib/color-matcher";
-import { getColorByHex } from "@/lib/palette-index";
+import { getColorByHex, getPaletteById } from "@/lib/palette-index";
 import {
   addRecentScan,
   loadAppMode,
@@ -40,8 +41,8 @@ type Step =
   | "results"
   | "browse";
 
-// Quiet archival swatch preview drawn directly from the real Sanzo palette
-const SPECIMEN_SWATCHES = ["#c93b2b", "#e8c45e", "#2d5a68", "#1f2e2b"];
+// Real featured Sanzo Wada plates users can tap through on the home screen
+const FEATURED_PLATE_IDS = [176, 33, 27, 1, 206, 342];
 
 export function SanzoApp() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -54,6 +55,7 @@ export function SanzoApp() {
     Record<number, SlotAssignment>
   >({});
   const [browseFavoritesOnly, setBrowseFavoritesOnly] = useState(false);
+  const [featuredIdx, setFeaturedIdx] = useState(0);
 
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [inputOrigin, setInputOrigin] = useState<"camera" | "gallery">("camera");
@@ -66,6 +68,13 @@ export function SanzoApp() {
   const [searchTarget, setSearchTarget] = useState<"base" | "pair">("base");
   const [searchOpen, setSearchOpen] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
+
+  const featuredPalette = useMemo(
+    () =>
+      getPaletteById(FEATURED_PLATE_IDS[featuredIdx % FEATURED_PLATE_IDS.length]) ??
+      getPaletteById(1)!,
+    [featuredIdx]
+  );
 
   useEffect(() => {
     setMode(loadAppMode());
@@ -171,9 +180,16 @@ export function SanzoApp() {
     setStep("results");
   };
 
-  const openBrowse = (favoritesOnly = false) => {
-    setBrowseFavoritesOnly(favoritesOnly);
-    setStep("browse");
+  const handleTabSwitch = (tab: "scan" | "browse" | "saved") => {
+    if (tab === "scan") {
+      setStep("home");
+    } else if (tab === "browse") {
+      setBrowseFavoritesOnly(false);
+      setStep("browse");
+    } else {
+      setBrowseFavoritesOnly(true);
+      setStep("browse");
+    }
   };
 
   const resetToHome = () => {
@@ -198,19 +214,21 @@ export function SanzoApp() {
       />
 
       {step === "home" && (
-        <div className="flex min-h-dvh flex-col bg-[var(--paper)]">
-          <header className="safe-top flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-5 pb-3.5">
-            <div className="flex items-center gap-2.5">
+        <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
+          {/* Calm minimal top bar */}
+          <header className="safe-top flex items-center justify-between px-5 pb-2">
+            <div className="flex items-center gap-2">
               <span
-                className="grid h-6 w-6 grid-cols-2 grid-rows-2 overflow-hidden rounded-[2px] border border-black/15"
+                className="grid h-5 w-5 grid-cols-2 grid-rows-2 overflow-hidden rounded-[3px]"
                 aria-hidden="true"
               >
-                {SPECIMEN_SWATCHES.map((hex) => (
-                  <span key={hex} style={{ backgroundColor: hex }} />
-                ))}
+                <span style={{ backgroundColor: "#d96629" }} />
+                <span style={{ backgroundColor: "#0093a5" }} />
+                <span style={{ backgroundColor: "#e2b540" }} />
+                <span style={{ backgroundColor: "#12354e" }} />
               </span>
-              <span className="text-sm font-semibold tracking-tight text-[var(--ink)]">
-                Sanzo Color Scanner
+              <span className="text-sm font-semibold tracking-[-0.01em] text-[var(--ink)]">
+                Sanzo
               </span>
             </div>
 
@@ -221,130 +239,135 @@ export function SanzoApp() {
                 setSearchOpen(true);
               }}
               aria-label="Search dictionary colours"
-              className="flex h-9 items-center gap-1.5 rounded-[6px] border border-[var(--rule)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--paper)]"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] transition-opacity hover:opacity-80"
             >
-              <Search className="h-3.5 w-3.5" strokeWidth={1.7} />
-              Search
+              <Search className="h-4 w-4" strokeWidth={1.7} />
             </button>
           </header>
 
-          <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 py-8">
-            <div className="rounded-[8px] border border-[var(--rule)] bg-[var(--surface)] p-6">
-              <div className="mb-5 flex items-center justify-between gap-2">
-                <div
-                  className="inline-flex rounded-[6px] border border-[var(--rule)] bg-[var(--paper)] p-0.5"
-                  role="group"
-                  aria-label="Context mode"
-                >
-                  <button
-                    type="button"
-                    onClick={() => handleModeChange("wardrobe")}
-                    aria-pressed={mode === "wardrobe"}
-                    className={`inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1.5 text-xs font-medium transition-colors ${
-                      mode === "wardrobe"
-                        ? "bg-[var(--ink)] text-[var(--paper)]"
-                        : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-                    }`}
-                  >
-                    <Shirt className="h-3.5 w-3.5" strokeWidth={1.6} />
-                    Wardrobe
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleModeChange("home")}
-                    aria-pressed={mode === "home"}
-                    className={`inline-flex items-center gap-1.5 rounded-[4px] px-3 py-1.5 text-xs font-medium transition-colors ${
-                      mode === "home"
-                        ? "bg-[var(--ink)] text-[var(--paper)]"
-                        : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-                    }`}
-                  >
-                    <Home className="h-3.5 w-3.5" strokeWidth={1.6} />
-                    Home
-                  </button>
-                </div>
-              </div>
-
+          <main className="pb-tab-bar mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-4">
+            {/* Hero pigment plate drawn straight from the real Sanzo Wada book */}
+            <button
+              type="button"
+              onClick={() => setFeaturedIdx((i) => (i + 1) % FEATURED_PLATE_IDS.length)}
+              aria-label={`Cycle featured Sanzo palette, currently Combination No. ${featuredPalette.id}`}
+              className="card-surface group block w-full overflow-hidden rounded-[22px] text-left transition-transform duration-150 active:scale-[0.99]"
+            >
               <div
-                className="mb-5 grid h-14 grid-cols-4 overflow-hidden rounded-[3px] border border-black/10"
-                aria-hidden="true"
+                className="grid h-44 w-full"
+                style={{
+                  gridTemplateColumns: `repeat(${featuredPalette.colors.length}, minmax(0, 1fr))`,
+                }}
               >
-                <span style={{ backgroundColor: "#2f4f4f" }} />
-                <span style={{ backgroundColor: "#c94b3b" }} />
-                <span style={{ backgroundColor: "#e6c86e" }} />
-                <span style={{ backgroundColor: "#d9c6b0" }} />
+                {featuredPalette.colors.map((c) => (
+                  <span
+                    key={c.hex}
+                    className="h-full w-full transition-colors duration-300"
+                    style={{ backgroundColor: c.hex }}
+                  />
+                ))}
               </div>
-
-              <h1 className="text-2xl font-medium leading-tight tracking-tight text-[var(--ink)]">
-                Scan a Colour
-              </h1>
-              <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                {mode === "wardrobe"
-                  ? "Match a clothing item to Sanzo Wada's "
-                  : "Match a wall, sofa, or accent to Sanzo Wada's "}
-                <em>A Dictionary of Color Combinations</em> and browse authentic
-                2, 3, and 4 colour palettes.
-              </p>
-
-              {fileError && (
-                <div className="mt-4 rounded-[6px] border border-[var(--err-rule)] bg-[var(--err-bg)] px-3 py-2 text-xs text-[var(--err-ink)]">
-                  {fileError}
-                </div>
-              )}
-
-              <div className="mt-6 flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setStep("camera")}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-[6px] bg-[var(--ink)] px-4 text-sm font-medium text-[var(--paper)] transition-colors hover:bg-[#2a2a28]"
-                >
-                  <Camera className="h-4 w-4" strokeWidth={1.7} />
-                  Open phone camera
-                </button>
-                <button
-                  type="button"
-                  onClick={openGallery}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-[6px] border border-[var(--rule-strong)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--paper)]"
-                >
-                  <ImagePlus className="h-4 w-4" strokeWidth={1.7} />
-                  Upload from gallery
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => openBrowse(false)}
-                className="flex h-11 items-center justify-center gap-2 rounded-[6px] border border-[var(--rule)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
-              >
-                <Grid2x2 className="h-3.5 w-3.5" strokeWidth={1.7} />
-                Browse 348 palettes
-              </button>
-              <button
-                type="button"
-                onClick={() => openBrowse(true)}
-                className="tabular flex h-11 items-center justify-center gap-2 rounded-[6px] border border-[var(--rule)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:border-[var(--ink)]"
-              >
-                <Bookmark className="h-3.5 w-3.5" strokeWidth={1.7} />
-                Saved ({favoriteIds.length})
-              </button>
-            </div>
-
-            {recents.length > 0 && (
-              <section
-                aria-label="Recent colours"
-                className="mt-4 rounded-[8px] border border-[var(--rule)] bg-[var(--surface)] p-3.5"
-              >
-                <div className="mb-2 flex items-center justify-between">
-                  <h2 className="text-xs font-medium text-[var(--ink-secondary)]">
-                    Recent scans
-                  </h2>
-                  <span className="text-[11px] text-[var(--ink-muted)]">
-                    Colours only · no photos saved
+              <div className="flex items-center justify-between px-4 py-3">
+                <div className="flex min-w-0 items-baseline gap-2.5">
+                  <span className="font-display tabular shrink-0 whitespace-nowrap text-xl leading-none text-[var(--ink)]">
+                    No. {featuredPalette.id}
+                  </span>
+                  <span className="truncate text-xs text-[var(--ink-muted)]">
+                    {featuredPalette.colors.map((c) => c.name).join(" · ")}
                   </span>
                 </div>
-                <div className="flex gap-2 overflow-x-auto pb-0.5">
+                <span className="shrink-0 whitespace-nowrap pl-2 text-[11px] font-medium text-[var(--ink-muted)]">
+                  Tap next
+                </span>
+              </div>
+            </button>
+
+            {/* Primary heading & mode toggle */}
+            <div className="mt-7 flex items-end justify-between gap-3">
+              <div>
+                <h1 className="font-display text-[44px] leading-[1.02] tracking-[-0.02em] text-[var(--ink)]">
+                  Scan a Colour
+                </h1>
+                <p className="mt-2 max-w-[30ch] text-sm leading-relaxed text-[var(--ink-secondary)]">
+                  {mode === "wardrobe"
+                    ? "Match any garment against 159 Sanzo Wada colours and 348 authentic palettes."
+                    : "Match walls, sofas, or wood against 159 Sanzo Wada colours and 348 palettes."}
+                </p>
+              </div>
+            </div>
+
+            {/* Clean pill toggle for Wardrobe vs Home */}
+            <div
+              className="mt-5 inline-flex self-start rounded-full bg-[var(--paper-deep)] p-1"
+              role="group"
+              aria-label="Context mode"
+            >
+              <button
+                type="button"
+                onClick={() => handleModeChange("wardrobe")}
+                aria-pressed={mode === "wardrobe"}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                  mode === "wardrobe"
+                    ? "bg-[var(--ink)] text-[#f6f4ef]"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                }`}
+              >
+                <Shirt className="h-3.5 w-3.5" strokeWidth={1.6} />
+                Wardrobe
+              </button>
+              <button
+                type="button"
+                onClick={() => handleModeChange("home")}
+                aria-pressed={mode === "home"}
+                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                  mode === "home"
+                    ? "bg-[var(--ink)] text-[#f6f4ef]"
+                    : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                }`}
+              >
+                <Home className="h-3.5 w-3.5" strokeWidth={1.6} />
+                Home
+              </button>
+            </div>
+
+            {fileError && (
+              <div className="mt-4 rounded-[12px] bg-[var(--err-bg)] px-4 py-2.5 text-xs text-[var(--err-ink)]">
+                {fileError}
+              </div>
+            )}
+
+            {/* Clear, tactile primary actions */}
+            <div className="mt-6 flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => setStep("camera")}
+                className="flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[var(--ink)] px-5 text-[15px] font-medium text-[#f6f4ef] transition-transform duration-150 hover:opacity-92 active:scale-[0.98]"
+              >
+                <Camera className="h-4.5 w-4.5" strokeWidth={1.8} />
+                Open phone camera
+              </button>
+              <button
+                type="button"
+                onClick={openGallery}
+                className="flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[var(--surface)] px-5 text-[15px] font-medium text-[var(--ink)] shadow-[var(--shadow-card)] transition-transform duration-150 hover:bg-[var(--surface-subtle)] active:scale-[0.98]"
+              >
+                <ImagePlus className="h-4.5 w-4.5" strokeWidth={1.6} />
+                Upload from gallery
+              </button>
+            </div>
+
+            {/* Compact recent colour-only strip */}
+            {recents.length > 0 && (
+              <section aria-label="Recent colours" className="mt-7">
+                <div className="mb-2.5 flex items-baseline justify-between px-0.5">
+                  <h2 className="text-xs font-medium text-[var(--ink-secondary)]">
+                    Recent colours
+                  </h2>
+                  <span className="text-[11px] text-[var(--ink-muted)]">
+                    No photos saved
+                  </span>
+                </div>
+                <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
                   {recents.map((entry) => {
                     const color = getColorByHex(entry.hex);
                     if (!color) return null;
@@ -360,18 +383,18 @@ export function SanzoApp() {
                           setPairColor(null);
                           setStep("size");
                         }}
-                        className="flex shrink-0 items-center gap-2 rounded-[6px] border border-[var(--rule)] bg-[var(--paper)] px-2.5 py-1.5 text-left transition-colors hover:border-[var(--ink)]"
+                        className="flex shrink-0 items-center gap-2.5 rounded-full bg-[var(--surface)] py-1.5 pl-1.5 pr-3.5 shadow-[var(--shadow-card)] transition-opacity hover:opacity-85"
                       >
                         <span
-                          className="h-5 w-5 rounded-[3px] border border-black/15"
+                          className="h-7 w-7 rounded-full border border-black/10"
                           style={{ backgroundColor: color.hex }}
                         />
-                        <div className="max-w-28">
-                          <div className="truncate text-xs font-medium text-[var(--ink)]">
+                        <div className="text-left">
+                          <div className="max-w-24 truncate text-xs font-medium text-[var(--ink)]">
                             {color.name}
                           </div>
                           {entry.tag && (
-                            <div className="truncate text-[10px] text-[var(--ink-muted)]">
+                            <div className="text-[10px] leading-tight text-[var(--ink-muted)]">
                               {entry.tag}
                             </div>
                           )}
@@ -383,39 +406,16 @@ export function SanzoApp() {
               </section>
             )}
 
-            <div className="mt-4 grid grid-cols-3 divide-x divide-[var(--rule)] rounded-[6px] border border-[var(--rule)] bg-[var(--surface)] py-3 text-center">
-              <div>
-                <div className="tabular text-sm font-semibold text-[var(--ink)]">
-                  159
-                </div>
-                <div className="text-[11px] text-[var(--ink-muted)]">
-                  Colours
-                </div>
-              </div>
-              <div>
-                <div className="tabular text-sm font-semibold text-[var(--ink)]">
-                  348
-                </div>
-                <div className="text-[11px] text-[var(--ink-muted)]">
-                  Palettes
-                </div>
-              </div>
-              <div>
-                <div className="text-sm font-semibold text-[var(--ink)]">
-                  Local
-                </div>
-                <div className="text-[11px] text-[var(--ink-muted)]">
-                  On-device
-                </div>
-              </div>
-            </div>
+            <p className="mt-8 text-center text-[11px] leading-relaxed text-[var(--ink-muted)]">
+              Processed on-device · Photos are never uploaded or stored
+            </p>
           </main>
 
-          <footer className="safe-bottom px-5 text-center text-[11px] leading-relaxed text-[var(--ink-muted)]">
-            Photos are processed locally in your browser and are never uploaded
-            or saved. Palette data adapted from Sanzo Wada (MIT dataset by Matt
-            DesLauriers).
-          </footer>
+          <BottomNav
+            active="scan"
+            savedCount={favoriteIds.length}
+            onSelect={handleTabSwitch}
+          />
         </div>
       )}
 
@@ -504,6 +504,7 @@ export function SanzoApp() {
           slotAssignments={slotAssignments}
           onSaveSlotAssignment={handleSaveSlotAssignment}
           onBack={() => setStep("home")}
+          onSwitchTab={handleTabSwitch}
         />
       )}
 

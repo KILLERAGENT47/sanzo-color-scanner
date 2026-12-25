@@ -135,7 +135,6 @@ export function RegionSelector({
     const dx = Math.abs(end.x - start.x);
     const dy = Math.abs(end.y - start.y);
 
-    // A quick tap centers a neat sampling box over the tapped garment area
     let next: SelectionRect;
     if (dx < 0.03 && dy < 0.03) {
       const box = 0.22;
@@ -159,29 +158,29 @@ export function RegionSelector({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
+    <div className="flex min-h-dvh flex-col bg-[var(--studio)] text-[#f6f4ef]">
+      <header className="safe-top flex items-center justify-between px-4 pb-3">
         <button
           type="button"
           onClick={onRetake}
-          className="flex h-9 items-center gap-1.5 rounded-[6px] border border-[var(--rule)] px-3 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--paper)]"
+          className="flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3.5 text-sm font-medium text-white transition-colors hover:bg-white/15"
         >
-          <RotateCcw className="h-4 w-4" strokeWidth={1.6} />
+          <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.7} />
           {retakeLabel}
         </button>
-        <span className="text-sm font-medium text-[var(--ink)]">
+        <span className="text-sm font-medium text-white/95">
           {modeConfig.selectHeading}
         </span>
-        <div className="w-16" aria-hidden="true" />
+        <div className="w-20" aria-hidden="true" />
       </header>
 
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-5">
-        <p className="mb-3 max-w-md text-center text-sm text-[var(--ink-secondary)]">
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-4">
+        <p className="mb-4 max-w-xs text-center text-xs leading-relaxed text-white/70">
           {modeConfig.selectHint}
         </p>
 
         {loadError ? (
-          <div className="w-full max-w-sm rounded-[8px] border border-[var(--err-rule)] bg-[var(--err-bg)] p-5 text-sm text-[var(--err-ink)]">
+          <div className="w-full max-w-sm rounded-[14px] bg-[#2a1d1d] p-5 text-sm text-[#f7c6c6]">
             {loadError}
           </div>
         ) : (
@@ -192,13 +191,13 @@ export function RegionSelector({
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
             role="application"
-            aria-label="Clothing colour selection area. Tap or drag to select a region."
-            className="relative w-full max-w-md touch-none select-none overflow-hidden rounded-[6px] border border-[var(--rule-strong)] bg-[#141414]"
+            aria-label="Colour selection area. Tap or drag to select a region."
+            className="relative w-full max-w-md touch-none select-none overflow-hidden rounded-[14px] bg-black"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={imageSrc}
-              alt="Captured garment for colour sampling"
+              alt="Captured image for colour sampling"
               draggable={false}
               className="block max-h-[58dvh] w-full object-contain"
             />
@@ -206,42 +205,42 @@ export function RegionSelector({
 
             {imageReady && (
               <div
-                className="pointer-events-none absolute border-2 border-white"
+                className="pointer-events-none absolute rounded-[4px] border-2 border-white"
                 style={{
                   left: `${selection.x * 100}%`,
                   top: `${selection.y * 100}%`,
                   width: `${selection.width * 100}%`,
                   height: `${selection.height * 100}%`,
-                  boxShadow: "0 0 0 9999px rgba(14, 14, 14, 0.48)",
+                  boxShadow: "0 0 0 9999px rgba(12, 12, 11, 0.56)",
                 }}
               >
-                <span className="absolute -left-1 -top-1 h-2.5 w-2.5 border-l-2 border-t-2 border-white" />
-                <span className="absolute -right-1 -top-1 h-2.5 w-2.5 border-r-2 border-t-2 border-white" />
-                <span className="absolute -bottom-1 -left-1 h-2.5 w-2.5 border-b-2 border-l-2 border-white" />
-                <span className="absolute -bottom-1 -right-1 h-2.5 w-2.5 border-b-2 border-r-2 border-white" />
+                <span className="absolute -left-1 -top-1 h-3 w-3 rounded-tl-[2px] border-l-[3px] border-t-[3px] border-white" />
+                <span className="absolute -right-1 -top-1 h-3 w-3 rounded-tr-[2px] border-r-[3px] border-t-[3px] border-white" />
+                <span className="absolute -bottom-1 -left-1 h-3 w-3 rounded-bl-[2px] border-b-[3px] border-l-[3px] border-white" />
+                <span className="absolute -bottom-1 -right-1 h-3 w-3 rounded-br-[2px] border-b-[3px] border-r-[3px] border-white" />
               </div>
             )}
           </div>
         )}
 
         {sampleError && (
-          <p className="mt-3 text-sm text-[var(--err-ink)]">{sampleError}</p>
+          <p className="mt-3 text-xs text-[#f7b2b2]">{sampleError}</p>
         )}
       </main>
 
-      <footer className="safe-bottom border-t border-[var(--rule)] bg-[var(--surface)] px-4 pt-4">
+      <footer className="safe-bottom rounded-t-[20px] bg-[var(--surface)] px-5 pt-4 text-[var(--ink)]">
         <div className="mx-auto flex max-w-md items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <div
-              className="h-11 w-11 shrink-0 rounded-[4px] border border-[var(--rule-strong)]"
-              style={{ backgroundColor: sampled?.hex ?? "#e0e0dc" }}
+              className="h-12 w-12 shrink-0 rounded-[10px] border border-black/10"
+              style={{ backgroundColor: sampled?.hex ?? "#edeae2" }}
               aria-label={sampled ? `Sampled colour ${sampled.hex}` : "Sampling"}
             />
             <div className="min-w-0">
               <div className="text-xs text-[var(--ink-muted)]">
-                Sampled colour
+                Sampled pigment
               </div>
-              <div className="tabular truncate text-sm font-medium text-[var(--ink)]">
+              <div className="tabular truncate text-base font-medium text-[var(--ink)]">
                 {sampled ? sampled.hex.toUpperCase() : "Selecting..."}
               </div>
             </div>
@@ -251,7 +250,7 @@ export function RegionSelector({
             type="button"
             disabled={!sampled}
             onClick={() => sampled && onConfirm(sampled)}
-            className="h-11 shrink-0 rounded-[6px] bg-[var(--ink)] px-5 text-sm font-medium text-[var(--paper)] transition-colors hover:bg-[#2a2a28] disabled:opacity-40"
+            className="h-12 shrink-0 rounded-[12px] bg-[var(--ink)] px-5 text-sm font-medium text-[#f6f4ef] transition-transform duration-150 hover:opacity-90 active:scale-[0.98] disabled:opacity-40"
           >
             Identify colour
           </button>

@@ -103,7 +103,7 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
   }) => {
     await page.goto("./");
     await page.getByRole("button", { name: "Home", exact: true }).click();
-    await expect(page.getByText(/Match a wall, sofa, or accent/i)).toBeVisible();
+    await expect(page.getByText(/Match walls, sofas, or wood/i)).toBeVisible();
 
     // Pick Hermosa Pink manually — it has 0 two-colour combos, so fallback appears
     await page.getByRole("button", { name: "Search dictionary colours" }).click();

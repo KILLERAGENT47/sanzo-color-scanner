@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, Bookmark, Search } from "lucide-react";
+import { Bookmark, Search, X } from "lucide-react";
+import { BottomNav } from "@/components/BottomNav";
 import { PaletteDetailSheet } from "@/components/PaletteDetailSheet";
 import { SWATCH_FAMILIES } from "@/lib/modes";
 import { browsePalettes } from "@/lib/palette-index";
@@ -15,6 +16,7 @@ interface BrowseViewProps {
   slotAssignments: Record<number, SlotAssignment>;
   onSaveSlotAssignment: (paletteId: number, next: SlotAssignment) => void;
   onBack: () => void;
+  onSwitchTab: (tab: "scan" | "browse" | "saved") => void;
 }
 
 const SIZE_FILTERS: Array<PaletteSize | "all"> = ["all", 2, 3, 4];
@@ -28,6 +30,7 @@ export function BrowseView({
   slotAssignments,
   onSaveSlotAssignment,
   onBack,
+  onSwitchTab,
 }: BrowseViewProps) {
   const [size, setSize] = useState<PaletteSize | "all">("all");
   const [swatch, setSwatch] = useState<number | "all">("all");
@@ -53,21 +56,12 @@ export function BrowseView({
   const shown = filtered.slice(0, visibleCount);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
+    <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
+      <header className="safe-top sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--paper)]/95 px-4 pb-3 backdrop-blur-md">
         <div className="mx-auto max-w-2xl">
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={onBack}
-              aria-label="Back to home"
-              className="flex h-9 items-center gap-1 rounded-[6px] border border-[var(--rule)] px-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--paper)]"
-            >
-              <ArrowLeft className="h-4 w-4" strokeWidth={1.6} />
-              Home
-            </button>
-            <span className="text-sm font-medium text-[var(--ink)]">
-              {favoritesOnly ? "Saved combinations" : "Browse 348 palettes"}
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-display text-[28px] leading-none text-[var(--ink)]">
+              {favoritesOnly ? "Saved combinations" : "Dictionary"}
             </span>
             <button
               type="button"
@@ -76,10 +70,11 @@ export function BrowseView({
                 setVisibleCount(PAGE_STEP);
               }}
               aria-pressed={favoritesOnly}
-              className={`tabular flex h-9 items-center gap-1 rounded-[6px] border px-2.5 text-xs font-medium transition-colors ${
+              aria-label={String(favoriteIds.length)}
+              className={`tabular flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
                 favoritesOnly
-                  ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                  : "border-[var(--rule)] text-[var(--ink)] hover:bg-[var(--paper)]"
+                  ? "bg-[var(--ink)] text-[#f6f4ef]"
+                  : "bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]"
               }`}
             >
               <Bookmark
@@ -93,7 +88,7 @@ export function BrowseView({
 
           <div className="relative mt-3">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
               strokeWidth={1.6}
             />
             <input
@@ -103,13 +98,24 @@ export function BrowseView({
                 setQuery(e.target.value);
                 setVisibleCount(PAGE_STEP);
               }}
-              placeholder="Search No. 176, colour name, or #HEX"
-              className="h-10 w-full rounded-[6px] border border-[var(--rule-strong)] bg-[var(--paper)] pl-9 pr-3 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink)] focus:outline-none"
+              placeholder="Search No. 176, colour, or #HEX"
+              className="h-10 w-full rounded-full bg-[var(--surface)] pl-10 pr-9 text-sm text-[var(--ink)] shadow-[var(--shadow-card)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ink)]/20"
             />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={1.8} />
+              </button>
+            )}
           </div>
 
-          <div className="mt-2.5 flex items-center gap-2 overflow-x-auto pb-0.5">
-            <div className="inline-flex shrink-0 rounded-[6px] border border-[var(--rule)] bg-[var(--paper)] p-0.5">
+          {/* Single sleek horizontal filter strip */}
+          <div className="no-scrollbar mt-2.5 flex items-center gap-2 overflow-x-auto pb-0.5">
+            <div className="inline-flex shrink-0 rounded-full bg-[var(--paper-deep)] p-0.5">
               {SIZE_FILTERS.map((s) => {
                 const active = size === s;
                 return (
@@ -121,9 +127,9 @@ export function BrowseView({
                       setVisibleCount(PAGE_STEP);
                     }}
                     aria-pressed={active}
-                    className={`tabular rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`tabular rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
                       active
-                        ? "bg-[var(--ink)] text-[var(--paper)]"
+                        ? "bg-[var(--ink)] text-[#f6f4ef]"
                         : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
                     }`}
                   >
@@ -132,22 +138,6 @@ export function BrowseView({
                 );
               })}
             </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSwatch("all");
-                setVisibleCount(PAGE_STEP);
-              }}
-              aria-pressed={swatch === "all"}
-              className={`shrink-0 rounded-[5px] border px-2.5 py-1 text-xs font-medium transition-colors ${
-                swatch === "all"
-                  ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                  : "border-[var(--rule)] bg-[var(--surface)] text-[var(--ink-secondary)]"
-              }`}
-            >
-              Any family
-            </button>
 
             {SWATCH_FAMILIES.map((family) => {
               const active = swatch === family.id;
@@ -160,14 +150,14 @@ export function BrowseView({
                     setVisibleCount(PAGE_STEP);
                   }}
                   aria-pressed={active}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-[5px] border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                     active
-                      ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                      : "border-[var(--rule)] bg-[var(--surface)] text-[var(--ink-secondary)]"
+                      ? "bg-[var(--ink)] text-[#f6f4ef]"
+                      : "bg-[var(--surface)] text-[var(--ink-secondary)] shadow-[var(--shadow-card)] hover:text-[var(--ink)]"
                   }`}
                 >
                   <span
-                    className="h-2.5 w-2.5 rounded-[2px] border border-black/15"
+                    className="h-2.5 w-2.5 rounded-full border border-black/15"
                     style={{ backgroundColor: family.previewHex }}
                   />
                   {family.label}
@@ -178,98 +168,74 @@ export function BrowseView({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-4 pb-12">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h1 className="tabular text-sm font-medium text-[var(--ink)]">
-            {filtered.length} {filtered.length === 1 ? "combination" : "combinations"}
+      <main className="pb-tab-bar mx-auto w-full max-w-2xl flex-1 px-4 pt-4">
+        <div className="mb-3 flex items-baseline justify-between px-0.5">
+          <h1 className="tabular text-xs font-medium text-[var(--ink-secondary)]">
+            {filtered.length}{" "}
+            {filtered.length === 1 ? "combination" : "combinations"}
           </h1>
           <span className="text-xs text-[var(--ink-muted)]">
-            Tap a card for 1–4 slots
+            Tap a plate for 1–4 slots
           </span>
         </div>
 
         {filtered.length === 0 ? (
-          <div className="rounded-[8px] border border-[var(--rule)] bg-[var(--surface)] p-6 text-center">
+          <div className="card-surface rounded-[18px] p-8 text-center">
             <p className="text-sm font-medium text-[var(--ink)]">
               {favoritesOnly
                 ? "No saved combinations yet"
                 : "No palettes match your filters"}
             </p>
-            <p className="mt-1.5 text-xs text-[var(--ink-secondary)]">
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
               {favoritesOnly
-                ? "Tap the bookmark icon on any combination to keep it here for offline reference."
-                : "Try clearing the search query or switching to another palette size or family."}
+                ? "Bookmark any combination to keep it handy offline."
+                : "Clear your search or try another colour family."}
             </p>
-            {(favoritesOnly || query || size !== "all" || swatch !== "all") && (
-              <button
-                type="button"
-                onClick={() => {
+            <button
+              type="button"
+              onClick={() => {
+                if (favoritesOnly) {
                   setFavoritesOnly(false);
                   setQuery("");
                   setSize("all");
                   setSwatch("all");
-                  setVisibleCount(PAGE_STEP);
-                }}
-                className="mt-4 h-9 rounded-[6px] border border-[var(--ink)] px-4 text-xs font-medium text-[var(--ink)] hover:bg-[var(--paper)]"
-              >
-                Show all 348 palettes
-              </button>
-            )}
+                } else {
+                  setQuery("");
+                  setSize("all");
+                  setSwatch("all");
+                }
+                setVisibleCount(PAGE_STEP);
+              }}
+              className="mt-5 h-10 rounded-full bg-[var(--ink)] px-5 text-xs font-medium text-[#f6f4ef] hover:opacity-90"
+            >
+              Show all 348 palettes
+            </button>
+            <button
+              type="button"
+              onClick={onBack}
+              className="ml-2 mt-5 h-10 rounded-full bg-[var(--paper-deep)] px-4 text-xs font-medium text-[var(--ink)] hover:bg-[#e5e1d7]"
+            >
+              Scan a colour
+            </button>
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {/* Compact 2-column gallery grid on mobile — like flipping through the real pocket book */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {shown.map((palette) => {
                 const isFav = favSet.has(palette.id);
                 return (
                   <article
                     key={palette.id}
-                    className="overflow-hidden rounded-[8px] border border-[var(--rule)] bg-[var(--surface)]"
+                    className="card-surface flex flex-col overflow-hidden rounded-[14px] transition-transform duration-150 active:scale-[0.98]"
                   >
-                    <div className="flex items-center justify-between border-b border-[var(--rule)] px-3 py-2">
-                      <button
-                        type="button"
-                        onClick={() => setActivePalette(palette)}
-                        className="flex items-center gap-2 text-left"
-                      >
-                        <span className="tabular text-sm font-semibold text-[var(--ink)]">
-                          No. {palette.id}
-                        </span>
-                        <span className="tabular text-xs text-[var(--ink-muted)]">
-                          {palette.size} colours
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => onToggleFavorite(palette.id)}
-                        aria-pressed={isFav}
-                        aria-label={
-                          isFav
-                            ? `Remove Combination No. ${palette.id} from saved`
-                            : `Save Combination No. ${palette.id}`
-                        }
-                        className={`flex h-7 w-7 items-center justify-center rounded-[4px] border transition-colors ${
-                          isFav
-                            ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                            : "border-[var(--rule)] text-[var(--ink-secondary)] hover:border-[var(--ink)]"
-                        }`}
-                      >
-                        <Bookmark
-                          className="h-3.5 w-3.5"
-                          strokeWidth={1.7}
-                          fill={isFav ? "currentColor" : "none"}
-                        />
-                      </button>
-                    </div>
-
                     <button
                       type="button"
                       onClick={() => setActivePalette(palette)}
                       className="block w-full text-left"
                     >
                       <div
-                        className="grid h-16 w-full"
+                        className="grid h-24 w-full"
                         style={{
                           gridTemplateColumns: `repeat(${palette.colors.length}, minmax(0, 1fr))`,
                         }}
@@ -282,29 +248,82 @@ export function BrowseView({
                           />
                         ))}
                       </div>
-                      <div className="truncate px-3 py-2 text-[11px] text-[var(--ink-secondary)]">
-                        {palette.colors.map((c) => c.name).join(" · ")}
-                      </div>
                     </button>
+
+                    <div className="flex flex-1 flex-col justify-between gap-1 px-2.5 pb-2.5 pt-2">
+                      <div className="flex items-center justify-between gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setActivePalette(palette)}
+                          className="tabular text-xs font-semibold text-[var(--ink)]"
+                        >
+                          No. {palette.id}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onToggleFavorite(palette.id)}
+                          aria-pressed={isFav}
+                          aria-label={
+                            isFav
+                              ? `Remove Combination No. ${palette.id} from saved`
+                              : `Save Combination No. ${palette.id}`
+                          }
+                          className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
+                            isFav
+                              ? "bg-[var(--ink)] text-[#f6f4ef]"
+                              : "text-[var(--ink-muted)] hover:bg-[var(--paper)] hover:text-[var(--ink)]"
+                          }`}
+                        >
+                          <Bookmark
+                            className="h-3.5 w-3.5"
+                            strokeWidth={1.7}
+                            fill={isFav ? "currentColor" : "none"}
+                          />
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActivePalette(palette)}
+                        className="truncate text-left text-[11px] text-[var(--ink-muted)]"
+                      >
+                        {palette.colors.map((c) => c.name).join(" · ")}
+                      </button>
+                    </div>
                   </article>
                 );
               })}
             </div>
 
             {visibleCount < filtered.length && (
-              <div className="mt-5 text-center">
+              <div className="mt-6 text-center">
                 <button
                   type="button"
                   onClick={() => setVisibleCount((prev) => prev + PAGE_STEP)}
-                  className="tabular h-10 rounded-[6px] border border-[var(--rule-strong)] bg-[var(--surface)] px-5 text-xs font-medium text-[var(--ink)] hover:border-[var(--ink)]"
+                  className="tabular h-10 rounded-full bg-[var(--surface)] px-6 text-xs font-medium text-[var(--ink)] shadow-[var(--shadow-card)] transition-opacity hover:opacity-80"
                 >
-                  Show more ({filtered.length - visibleCount} remaining)
+                  Show more ({filtered.length - visibleCount} left)
                 </button>
               </div>
             )}
           </>
         )}
       </main>
+
+      <BottomNav
+        active={favoritesOnly ? "saved" : "browse"}
+        savedCount={favoriteIds.length}
+        onSelect={(tab) => {
+          if (tab === "saved") {
+            setFavoritesOnly(true);
+            setVisibleCount(PAGE_STEP);
+          } else if (tab === "browse") {
+            setFavoritesOnly(false);
+            setVisibleCount(PAGE_STEP);
+          } else {
+            onSwitchTab("scan");
+          }
+        }}
+      />
 
       {activePalette && (
         <PaletteDetailSheet

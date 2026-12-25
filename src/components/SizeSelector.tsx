@@ -18,21 +18,29 @@ interface SizeSelectorProps {
   onSelectSize: (size: PaletteSize) => void;
 }
 
-const SIZE_OPTIONS: Array<{ size: PaletteSize; label: string; hint: string }> = [
+const SIZE_OPTIONS: Array<{
+  size: PaletteSize;
+  label: string;
+  hint: string;
+  blocks: readonly number[];
+}> = [
   {
     size: 2,
     label: "2 colours",
-    hint: "High-clarity pair (1 and 2) from the original dictionary.",
+    hint: "Simple high-contrast pair (1 & 2).",
+    blocks: [62, 38],
   },
   {
     size: 3,
     label: "3 colours",
-    hint: "Balanced trio (1st, 2nd, 3rd) for base, main, and accent.",
+    hint: "Balanced trio (1st, 2nd & 3rd).",
+    blocks: [55, 30, 15],
   },
   {
     size: 4,
     label: "4 colours",
-    hint: "Four distinct pigments (1st–4th) for fuller layering.",
+    hint: "Richer palette (1st through 4th).",
+    blocks: [46, 26, 16, 12],
   },
 ];
 
@@ -53,13 +61,13 @@ export function SizeSelector({
     : [baseColor.hex];
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
+    <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
+      <header className="safe-top sticky top-0 z-20 flex items-center justify-between bg-[var(--paper)]/95 px-4 pb-3 backdrop-blur-sm">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to colour selection"
-          className="flex h-9 items-center gap-1.5 rounded-[6px] border border-[var(--rule)] px-3 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--paper)]"
+          className="flex h-9 items-center gap-1 rounded-full bg-[var(--surface)] px-3 text-sm font-medium text-[var(--ink)] shadow-[var(--shadow-card)] transition-opacity hover:opacity-80"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={1.6} />
           Back
@@ -70,62 +78,55 @@ export function SizeSelector({
         <div className="w-16" aria-hidden="true" />
       </header>
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3.5 rounded-[8px] border border-[var(--rule)] bg-[var(--surface)] p-3.5">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-5 pb-10 pt-3">
+        {/* Compact active colour pills */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex max-w-full items-center gap-2.5 rounded-full bg-[var(--surface)] py-1.5 pl-1.5 pr-3.5 shadow-[var(--shadow-card)]">
             <span
-              className="h-12 w-12 shrink-0 rounded-[4px] border border-black/10"
+              className="h-7 w-7 shrink-0 rounded-full border border-black/10"
               style={{ backgroundColor: baseColor.hex }}
             />
-            <div className="min-w-0 flex-1">
-              <div className="text-xs text-[var(--ink-muted)]">
-                Confirmed base colour{baseTag ? ` · ${baseTag}` : ""}
-              </div>
-              <div className="truncate text-sm font-medium text-[var(--ink)]">
-                {baseColor.name}
-              </div>
-              <div className="tabular text-xs text-[var(--ink-secondary)]">
-                {baseColor.hex.toUpperCase()}
-              </div>
-            </div>
+            <span className="truncate text-sm font-medium text-[var(--ink)]">
+              {baseColor.name}
+            </span>
+            {baseTag && (
+              <span className="rounded-full bg-[var(--paper-deep)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)]">
+                {baseTag}
+              </span>
+            )}
           </div>
 
           {pairColor ? (
-            <div className="flex items-center gap-3.5 rounded-[8px] border border-[var(--ink)] bg-[var(--surface)] p-3">
+            <div className="inline-flex max-w-full items-center gap-2 rounded-full bg-[var(--ink)] py-1.5 pl-1.5 pr-2 text-[#f6f4ef]">
               <span
-                className="h-10 w-10 shrink-0 rounded-[4px] border border-black/10"
+                className="h-7 w-7 shrink-0 rounded-full border border-white/25"
                 style={{ backgroundColor: pairColor.hex }}
               />
-              <div className="min-w-0 flex-1">
-                <div className="text-[11px] text-[var(--ink-muted)]">
-                  Paired 2nd colour
-                </div>
-                <div className="truncate text-sm font-medium text-[var(--ink)]">
-                  {pairColor.name}
-                </div>
-              </div>
+              <span className="truncate text-sm font-medium">
+                {pairColor.name}
+              </span>
               <button
                 type="button"
                 onClick={onClearPairColor}
                 aria-label={`Remove paired colour ${pairColor.name}`}
-                className="flex h-8 w-8 items-center justify-center rounded-[5px] border border-[var(--rule)] text-[var(--ink-secondary)] hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
               >
-                <X className="h-4 w-4" strokeWidth={1.6} />
+                <X className="h-3.5 w-3.5" strokeWidth={1.8} />
               </button>
             </div>
           ) : (
             <button
               type="button"
               onClick={onAddPairColor}
-              className="flex h-10 w-full items-center justify-center gap-1.5 rounded-[6px] border border-dashed border-[var(--rule-strong)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full border border-dashed border-[var(--rule-strong)] bg-transparent px-3.5 text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={1.8} />
-              {config.pairPlaceholder} (match 2 colours at once)
+              {config.pairPlaceholder}
             </button>
           )}
         </div>
 
-        <h1 className="mt-7 text-2xl font-medium leading-tight tracking-tight text-[var(--ink)]">
+        <h1 className="font-display mt-8 text-[32px] leading-[1.12] tracking-[-0.01em] text-[var(--ink)]">
           {config.sizeQuestion}
         </h1>
 
@@ -133,8 +134,8 @@ export function SizeSelector({
           {config.sizeExplanation}
         </p>
 
-        <div className="mt-6 flex flex-col gap-3">
-          {SIZE_OPTIONS.map(({ size, label, hint }) => {
+        <div className="mt-7 flex flex-col gap-3">
+          {SIZE_OPTIONS.map(({ size, label, hint, blocks }) => {
             const count = filterPalettesByColorsAndSize(activeHexes, size).length;
             const disabled = count === 0;
             const fallback = disabled
@@ -146,44 +147,68 @@ export function SizeSelector({
               : null;
 
             return (
-              <div key={size} className="space-y-1.5">
+              <div key={size} className="space-y-2">
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={() => onSelectSize(size)}
-                  className="flex w-full items-center justify-between rounded-[8px] border border-[var(--rule)] bg-[var(--surface)] p-4 text-left transition-colors hover:border-[var(--ink)] disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-[var(--rule)]"
+                  className="card-surface flex w-full items-center gap-4 rounded-[16px] p-4 text-left transition-transform duration-150 hover:opacity-95 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55"
                 >
-                  <div className="min-w-0 pr-3">
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="text-lg font-medium text-[var(--ink)]">
+                  {/* Visual mini proportion preview */}
+                  <div
+                    className="flex h-12 w-20 shrink-0 gap-[2px] overflow-hidden rounded-[8px] bg-[var(--paper-deep)] p-1"
+                    aria-hidden="true"
+                  >
+                    {blocks.map((w, i) => (
+                      <span
+                        key={i}
+                        className="h-full rounded-[3px]"
+                        style={{
+                          width: `${w}%`,
+                          backgroundColor:
+                            i === 0
+                              ? baseColor.hex
+                              : i === 1 && pairColor
+                                ? pairColor.hex
+                                : `rgba(24, 24, 22, ${0.22 - i * 0.05})`,
+                        }}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[17px] font-medium text-[var(--ink)]">
                         {label}
                       </span>
-                      <span className="tabular text-xs text-[var(--ink-muted)]">
-                        {count} {count === 1 ? "combination" : "combinations"}
+                      <span className="tabular text-xs font-medium text-[var(--ink-muted)]">
+                        {count} {count === 1 ? "combo" : "combos"}
                       </span>
                     </div>
-                    <p className="mt-1 text-xs text-[var(--ink-secondary)]">
+                    <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
                       {disabled
                         ? pairColor
-                          ? `No ${size}-colour combination contains both ${baseColor.name} and ${pairColor.name}.`
-                          : `No ${size}-colour combination in the book includes ${baseColor.name}.`
+                          ? `No ${size}-colour combination contains both colours.`
+                          : `No ${size}-colour combination includes ${baseColor.name}.`
                         : hint}
                     </p>
                   </div>
-                  <ChevronRight
-                    className="h-5 w-5 shrink-0 text-[var(--ink-muted)]"
-                    strokeWidth={1.6}
-                  />
+                  {!disabled && (
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 text-[var(--ink-muted)]"
+                      strokeWidth={1.8}
+                    />
+                  )}
                 </button>
 
                 {fallback && (
                   <button
                     type="button"
                     onClick={() => onSwitchBaseColor(fallback.color, size)}
-                    className="flex w-full items-center gap-2.5 rounded-[6px] border border-[var(--rule)] bg-[var(--surface)] px-3 py-2 text-left text-xs transition-colors hover:border-[var(--ink)]"
+                    className="flex w-full items-center gap-2.5 rounded-[12px] bg-[var(--paper-deep)] px-3.5 py-2.5 text-left text-xs transition-colors hover:bg-[#e5e1d7]"
                   >
                     <span
-                      className="h-4 w-4 shrink-0 rounded-[2px] border border-black/15"
+                      className="h-5 w-5 shrink-0 rounded-full border border-black/15"
                       style={{ backgroundColor: fallback.color.hex }}
                     />
                     <span className="min-w-0 flex-1 truncate text-[var(--ink-secondary)]">
@@ -195,7 +220,7 @@ export function SizeSelector({
                         (ΔE {fallback.deltaE.toFixed(1)})
                       </span>
                     </span>
-                    <span className="shrink-0 font-medium text-[var(--ink)] underline underline-offset-2">
+                    <span className="shrink-0 font-medium text-[var(--ink)]">
                       View
                     </span>
                   </button>

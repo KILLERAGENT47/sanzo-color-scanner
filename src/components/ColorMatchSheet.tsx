@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowLeft, Check, Search } from "lucide-react";
+import { getReadableTextColor } from "@/lib/color-space";
 import { MODE_CONFIG } from "@/lib/modes";
 import type {
   AppMode,
@@ -37,13 +38,13 @@ export function ColorMatchSheet({
     matches.find((m) => m.color.hex === selectedHex)?.color ?? matches[0]?.color;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
+    <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
+      <header className="safe-top sticky top-0 z-20 flex items-center justify-between bg-[var(--paper)]/95 px-4 pb-3 backdrop-blur-sm">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to region selection"
-          className="flex h-9 items-center gap-1.5 rounded-[6px] border border-[var(--rule)] px-3 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--paper)]"
+          className="flex h-9 items-center gap-1 rounded-full bg-[var(--surface)] px-3 text-sm font-medium text-[var(--ink)] shadow-[var(--shadow-card)] transition-opacity hover:opacity-80"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={1.6} />
           Reselect
@@ -55,59 +56,58 @@ export function ColorMatchSheet({
           type="button"
           onClick={onOpenSearch}
           aria-label="Search dictionary manually"
-          className="flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--rule)] text-[var(--ink)] transition-colors hover:bg-[var(--paper)]"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] transition-opacity hover:opacity-80"
         >
           <Search className="h-4 w-4" strokeWidth={1.6} />
         </button>
       </header>
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 py-5">
-        <section className="overflow-hidden rounded-[8px] border border-[var(--rule)] bg-[var(--surface)]">
-          <div className="grid grid-cols-2">
-            <div className="flex flex-col border-r border-[var(--rule)]">
-              <div
-                className="h-24 w-full"
-                style={{ backgroundColor: sampled.hex }}
-              />
-              <div className="p-3">
-                <div className="text-xs text-[var(--ink-muted)]">Sampled</div>
-                <div className="tabular mt-0.5 text-sm font-medium text-[var(--ink)]">
-                  {sampled.hex.toUpperCase()}
-                </div>
-              </div>
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 pb-28 pt-2">
+        {/* Touching split swatch plate so eye judges colour directly */}
+        <section className="overflow-hidden rounded-[18px] shadow-[var(--shadow-card)]">
+          <div className="grid h-40 grid-cols-2">
+            <div
+              className="flex flex-col justify-end p-4"
+              style={{
+                backgroundColor: sampled.hex,
+                color: getReadableTextColor(sampled.hex),
+              }}
+            >
+              <span className="text-[11px] opacity-80">Your photo</span>
+              <span className="tabular mt-0.5 text-sm font-medium">
+                {sampled.hex.toUpperCase()}
+              </span>
             </div>
-            <div className="flex flex-col">
-              <div
-                className="h-24 w-full"
-                style={{ backgroundColor: selectedColor?.hex ?? "#e0e0dc" }}
-              />
-              <div className="p-3">
-                <div className="text-xs text-[var(--ink-muted)]">Selected</div>
-                <div className="truncate text-sm font-medium text-[var(--ink)]">
-                  {selectedColor?.name ?? "None"}
-                </div>
-              </div>
+            <div
+              className="flex flex-col justify-end p-4 transition-colors duration-200"
+              style={{
+                backgroundColor: selectedColor?.hex ?? "#edeae2",
+                color: getReadableTextColor(selectedColor?.hex ?? "#edeae2"),
+              }}
+            >
+              <span className="text-[11px] opacity-80">Sanzo match</span>
+              <span className="mt-0.5 truncate text-sm font-medium">
+                {selectedColor?.name ?? "None"}
+              </span>
             </div>
+          </div>
+          <div className="bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--ink-secondary)]">
+            Lighting shifts camera readings — compare against your{" "}
+            {config.itemNoun} in daylight.
           </div>
         </section>
 
-        <div className="rounded-[6px] border border-[var(--warn-rule)] bg-[var(--warn-bg)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--warn-ink)]">
-          Camera lighting and white balance affect colour reading. Compare the
-          swatch against your {config.itemNoun} in daylight and pick the closest
-          match.
-        </div>
-
         <section aria-label="Three closest dictionary matches">
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-3 flex items-baseline justify-between px-1">
             <h2 className="text-sm font-medium text-[var(--ink)]">
               Top 3 matches (CIEDE2000)
             </h2>
             <span className="tabular text-xs text-[var(--ink-muted)]">
-              Lower ΔE = closer
+              Lower ΔE is closer
             </span>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="card-surface divide-y divide-[var(--rule)] overflow-hidden rounded-[16px]">
             {matches.map((match) => {
               const isSelected = match.color.hex === selectedHex;
               return (
@@ -116,36 +116,38 @@ export function ColorMatchSheet({
                   type="button"
                   onClick={() => setSelectedHex(match.color.hex)}
                   aria-pressed={isSelected}
-                  className={`flex w-full items-center gap-3.5 rounded-[8px] border p-3 text-left transition-colors ${
+                  className={`flex w-full items-center gap-3.5 px-4 py-3.5 text-left transition-colors ${
                     isSelected
-                      ? "border-[var(--ink)] bg-[var(--surface)]"
-                      : "border-[var(--rule)] bg-[var(--surface)] hover:border-[var(--rule-strong)]"
+                      ? "bg-[var(--surface-subtle)]"
+                      : "bg-[var(--surface)] hover:bg-[var(--surface-subtle)]"
                   }`}
                 >
                   <span
-                    className="h-14 w-14 shrink-0 rounded-[4px] border border-black/10"
+                    className="h-12 w-12 shrink-0 rounded-[10px] border border-black/10"
                     style={{ backgroundColor: match.color.hex }}
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium text-[var(--ink)]">
+                    <div className="truncate text-[15px] font-medium text-[var(--ink)]">
                       {match.color.name}
                     </div>
                     <div className="tabular mt-0.5 text-xs text-[var(--ink-secondary)]">
-                      {match.color.hex.toUpperCase()} · ΔE {match.deltaE.toFixed(1)}
+                      {match.color.hex.toUpperCase()} · ΔE{" "}
+                      {match.deltaE.toFixed(1)} · {match.confidenceLabel}
                     </div>
-                    <div className="mt-1 text-xs text-[var(--ink-muted)]">
-                      {match.confidenceLabel} · {match.color.combinations.length}{" "}
-                      combinations
+                    <div className="tabular mt-0.5 text-[11px] text-[var(--ink-muted)]">
+                      {match.color.combinations.length} book combinations
                     </div>
                   </div>
                   <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
                       isSelected
-                        ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                        : "border-[var(--rule-strong)]"
+                        ? "bg-[var(--ink)] text-[#f6f4ef]"
+                        : "border border-[var(--rule-strong)]"
                     }`}
                   >
-                    {isSelected && <Check className="h-3.5 w-3.5" strokeWidth={2.2} />}
+                    {isSelected && (
+                      <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
+                    )}
                   </span>
                 </button>
               );
@@ -154,7 +156,7 @@ export function ColorMatchSheet({
         </section>
 
         <section aria-label="Optional item label">
-          <div className="mb-2 flex items-baseline justify-between">
+          <div className="mb-2.5 flex items-baseline justify-between px-1">
             <h2 className="text-xs font-medium text-[var(--ink-secondary)]">
               Label this {config.itemNoun} (optional)
             </h2>
@@ -162,13 +164,13 @@ export function ColorMatchSheet({
               <button
                 type="button"
                 onClick={() => setSelectedTag(undefined)}
-                className="text-[11px] text-[var(--ink-muted)] underline underline-offset-2"
+                className="text-xs text-[var(--ink-muted)] underline underline-offset-2"
               >
                 Clear
               </button>
             )}
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {config.tags.map((tag) => {
               const active = selectedTag === tag;
               return (
@@ -177,10 +179,10 @@ export function ColorMatchSheet({
                   type="button"
                   onClick={() => setSelectedTag(active ? undefined : tag)}
                   aria-pressed={active}
-                  className={`rounded-[5px] border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
                     active
-                      ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                      : "border-[var(--rule)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--rule-strong)]"
+                      ? "bg-[var(--ink)] text-[#f6f4ef]"
+                      : "bg-[var(--surface)] text-[var(--ink-secondary)] shadow-[var(--shadow-card)] hover:text-[var(--ink)]"
                   }`}
                 >
                   {tag}
@@ -193,20 +195,20 @@ export function ColorMatchSheet({
         <button
           type="button"
           onClick={onOpenSearch}
-          className="flex h-10 w-full items-center justify-center gap-2 rounded-[6px] border border-[var(--rule)] bg-[var(--surface)] text-sm font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--rule-strong)] hover:text-[var(--ink)]"
+          className="flex h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-[var(--paper-deep)] text-xs font-medium text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink)]"
         >
-          <Search className="h-4 w-4" strokeWidth={1.6} />
-          Choose a different colour manually
+          <Search className="h-3.5 w-3.5" strokeWidth={1.7} />
+          Pick a different colour manually
         </button>
       </main>
 
-      <footer className="safe-bottom border-t border-[var(--rule)] bg-[var(--surface)] px-4 pt-4">
+      <footer className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-[var(--rule)] bg-[var(--surface)]/95 px-4 pt-3 backdrop-blur-md">
         <div className="mx-auto max-w-md">
           <button
             type="button"
             disabled={!selectedColor}
             onClick={() => selectedColor && onConfirm(selectedColor, selectedTag)}
-            className="h-12 w-full rounded-[6px] bg-[var(--ink)] px-5 text-sm font-medium text-[var(--paper)] transition-colors hover:bg-[#2a2a28] disabled:opacity-40"
+            className="h-12 w-full rounded-[12px] bg-[var(--ink)] px-5 text-sm font-medium text-[#f6f4ef] transition-transform duration-150 hover:opacity-90 active:scale-[0.98] disabled:opacity-40"
           >
             Confirm {selectedColor?.name ?? "colour"}
           </button>

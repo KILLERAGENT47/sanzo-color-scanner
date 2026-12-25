@@ -23,42 +23,46 @@ export function ManualSearchSheet({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="manual-search-title"
       onClick={onClose}
     >
       <div
-        className="animate-sheet-in flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[10px] border border-[var(--rule)] bg-[var(--surface)] sm:rounded-[10px]"
+        className="animate-sheet-in flex max-h-[88dvh] w-full max-w-lg flex-col rounded-t-[24px] bg-[var(--surface)] shadow-2xl sm:rounded-[20px]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[var(--rule)] px-4 py-3.5">
+        <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
+          <span className="h-1 w-10 rounded-full bg-[var(--rule-strong)]" />
+        </div>
+
+        <div className="flex items-center justify-between px-5 pb-3 pt-3.5">
           <div>
             <h2
               id="manual-search-title"
-              className="text-base font-semibold text-[var(--ink)]"
+              className="font-display text-2xl leading-none text-[var(--ink)]"
             >
-              Search dictionary colours
+              Search colours
             </h2>
-            <p className="tabular text-xs text-[var(--ink-muted)]">
-              159 original colours by name or HEX
+            <p className="tabular mt-1 text-xs text-[var(--ink-muted)]">
+              159 dictionary colours by name or HEX
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close colour search"
-            className="flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--rule)] text-[var(--ink)] hover:bg-[var(--paper)]"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--paper-deep)]"
           >
-            <X className="h-4 w-4" strokeWidth={1.6} />
+            <X className="h-4 w-4" strokeWidth={1.7} />
           </button>
         </div>
 
-        <div className="border-b border-[var(--rule)] px-4 py-3">
+        <div className="px-5 pb-3">
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]"
               strokeWidth={1.6}
             />
             <input
@@ -67,14 +71,14 @@ export function ManualSearchSheet({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search name or #HEX"
               autoFocus
-              className="h-10 w-full rounded-[6px] border border-[var(--rule-strong)] bg-[var(--paper)] pl-9 pr-3 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--ink)] focus:outline-none"
+              className="h-11 w-full rounded-full bg-[var(--paper)] pl-10 pr-4 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ink)]/20"
             />
           </div>
         </div>
 
-        <div className="safe-bottom flex-1 overflow-y-auto px-2 py-2">
+        <div className="safe-bottom flex-1 overflow-y-auto px-3 pb-3">
           {results.length === 0 ? (
-            <p className="px-3 py-8 text-center text-sm text-[var(--ink-muted)]">
+            <p className="px-3 py-10 text-center text-sm text-[var(--ink-muted)]">
               No dictionary colours match &ldquo;{query}&rdquo;.
             </p>
           ) : (
@@ -87,17 +91,17 @@ export function ManualSearchSheet({
                       onSelectColor(color);
                       onClose();
                     }}
-                    className="flex w-full items-center gap-3 rounded-[6px] px-3 py-2.5 text-left transition-colors hover:bg-[var(--paper)]"
+                    className="flex w-full items-center gap-3.5 rounded-[12px] px-2.5 py-2.5 text-left transition-colors hover:bg-[var(--paper)]"
                   >
                     <span
-                      className="h-10 w-10 shrink-0 rounded-[4px] border border-black/10"
+                      className="h-11 w-11 shrink-0 rounded-[10px] border border-black/10"
                       style={{ backgroundColor: color.hex }}
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium text-[var(--ink)]">
+                      <div className="truncate text-[15px] font-medium text-[var(--ink)]">
                         {color.name}
                       </div>
-                      <div className="tabular text-xs text-[var(--ink-secondary)]">
+                      <div className="tabular text-xs text-[var(--ink-muted)]">
                         {color.hex.toUpperCase()} · {color.combinations.length}{" "}
                         combinations
                       </div>

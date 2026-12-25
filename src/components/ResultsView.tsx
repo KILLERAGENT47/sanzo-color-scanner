@@ -84,32 +84,32 @@ export function ResultsView({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
+    <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
+      <header className="safe-top sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--paper)]/95 px-4 pb-3 backdrop-blur-md">
         <div className="mx-auto max-w-2xl">
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={onBack}
               aria-label="Back to colour count"
-              className="flex h-9 items-center gap-1 rounded-[6px] border border-[var(--rule)] px-2.5 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--paper)]"
+              className="flex h-9 items-center gap-1 rounded-full bg-[var(--surface)] px-3 text-sm font-medium text-[var(--ink)] shadow-[var(--shadow-card)] transition-opacity hover:opacity-80"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.6} />
               Count
             </button>
 
-            <div className="flex min-w-0 items-center gap-1.5">
+            <div className="flex min-w-0 items-center gap-1.5 rounded-full bg-[var(--surface)] py-1 pl-1.5 pr-3 shadow-[var(--shadow-card)]">
               <span
-                className="h-5 w-5 shrink-0 rounded-[2px] border border-black/15"
+                className="h-5 w-5 shrink-0 rounded-full border border-black/10"
                 style={{ backgroundColor: baseColor.hex }}
               />
               {pairColor && (
                 <span
-                  className="h-5 w-5 shrink-0 rounded-[2px] border border-black/15"
+                  className="-ml-2.5 h-5 w-5 shrink-0 rounded-full border border-white"
                   style={{ backgroundColor: pairColor.hex }}
                 />
               )}
-              <span className="truncate text-sm font-medium text-[var(--ink)]">
+              <span className="truncate text-xs font-medium text-[var(--ink)]">
                 {pairColor
                   ? `${baseColor.name} + ${pairColor.name}`
                   : baseColor.name}
@@ -120,15 +120,15 @@ export function ResultsView({
               type="button"
               onClick={onOpenSearch}
               aria-label="Search dictionary colours"
-              className="flex h-9 w-9 items-center justify-center rounded-[6px] border border-[var(--rule)] text-[var(--ink)] transition-colors hover:bg-[var(--paper)]"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] transition-opacity hover:opacity-80"
             >
               <Search className="h-4 w-4" strokeWidth={1.6} />
             </button>
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="mt-3 flex items-center justify-between gap-2">
             <div
-              className="inline-flex rounded-[6px] border border-[var(--rule)] bg-[var(--paper)] p-0.5"
+              className="inline-flex shrink-0 rounded-full bg-[var(--paper-deep)] p-0.5"
               role="group"
               aria-label="Distinct colour count"
             >
@@ -141,13 +141,13 @@ export function ResultsView({
                     type="button"
                     onClick={() => onChangeSize(s)}
                     aria-pressed={active}
-                    className={`tabular rounded-[4px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                    className={`tabular whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                       active
-                        ? "bg-[var(--ink)] text-[var(--paper)]"
+                        ? "bg-[var(--ink)] text-[#f6f4ef]"
                         : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
                     }`}
                   >
-                    {s} colours ({count})
+                    {s} col ({count})
                   </button>
                 );
               })}
@@ -156,27 +156,27 @@ export function ResultsView({
             <button
               type="button"
               onClick={onScanAnother}
-              className="text-xs font-medium text-[var(--ink)] underline underline-offset-4 hover:text-[var(--ink-secondary)]"
+              className="shrink-0 whitespace-nowrap text-xs font-medium text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink)]"
             >
-              Scan another
+              Scan again
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-5 pb-12">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-base font-medium text-[var(--ink)]">
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-12 pt-5">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 px-0.5">
+          <h1 className="font-display text-2xl text-[var(--ink)]">
             {palettes.length} original {size}-colour{" "}
             {palettes.length === 1 ? "combination" : "combinations"}
           </h1>
           <span className="text-xs text-[var(--ink-muted)]">
-            From A Dictionary of Color Combinations
+            Tap any swatch to copy HEX
           </span>
         </div>
 
         {palettes.length === 0 ? (
-          <div className="rounded-[8px] border border-[var(--rule)] bg-[var(--surface)] p-6 text-center">
+          <div className="card-surface rounded-[18px] p-7 text-center">
             <p className="text-sm font-medium text-[var(--ink)]">
               No {size}-colour combinations contain{" "}
               {pairColor
@@ -184,18 +184,18 @@ export function ResultsView({
                 : baseColor.name}
               .
             </p>
-            <p className="mt-1.5 text-xs text-[var(--ink-secondary)]">
-              Try switching to another distinct colour count above or a nearby
-              dictionary colour.
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
+              Switch colour count above or try a closely matched dictionary
+              pigment.
             </p>
             {fallback && (
               <button
                 type="button"
                 onClick={() => onSwitchBaseColor(fallback.color, size)}
-                className="mt-4 inline-flex items-center gap-2 rounded-[6px] border border-[var(--ink)] bg-[var(--surface)] px-4 py-2 text-xs font-medium text-[var(--ink)] hover:bg-[var(--paper)]"
+                className="mt-5 inline-flex items-center gap-2 rounded-full bg-[var(--ink)] px-4 py-2.5 text-xs font-medium text-[#f6f4ef] hover:opacity-90"
               >
                 <span
-                  className="h-3.5 w-3.5 rounded-[2px] border border-black/15"
+                  className="h-3.5 w-3.5 rounded-full border border-white/30"
                   style={{ backgroundColor: fallback.color.hex }}
                 />
                 Try {fallback.color.name} (ΔE {fallback.deltaE.toFixed(1)})
@@ -209,11 +209,53 @@ export function ResultsView({
               return (
                 <article
                   key={palette.id}
-                  className="overflow-hidden rounded-[8px] border border-[var(--rule)] bg-[var(--surface)]"
+                  className="card-surface overflow-hidden rounded-[18px]"
                 >
-                  <div className="flex items-center justify-between border-b border-[var(--rule)] px-3.5 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="tabular text-sm font-semibold text-[var(--ink)]">
+                  {/* Full-bleed edge-to-edge pigment band */}
+                  <div
+                    className="grid h-32 w-full"
+                    style={{
+                      gridTemplateColumns: `repeat(${palette.colors.length}, minmax(0, 1fr))`,
+                    }}
+                  >
+                    {palette.colors.map((c) => {
+                      const isBase = c.hex === baseColor.hex;
+                      const isPair = !isBase && pairColor?.hex === c.hex;
+                      const copied = copiedHex === c.hex;
+                      const textColor = getReadableTextColor(c.hex);
+                      return (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          onClick={() => void copyHex(c.hex)}
+                          title={`Copy ${c.name} (${c.hex.toUpperCase()})`}
+                          className="relative flex h-full w-full flex-col justify-between p-2.5 text-left transition-opacity hover:opacity-92"
+                          style={{ backgroundColor: c.hex, color: textColor }}
+                        >
+                          <div className="flex items-start justify-between">
+                            {(isBase || isPair) ? (
+                              <span className="rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-medium text-white">
+                                {isBase ? "Base" : "2nd"}
+                              </span>
+                            ) : (
+                              <span />
+                            )}
+                          </div>
+                          {copied && (
+                            <span className="inline-flex items-center gap-1 self-start rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">
+                              <Check className="h-2.5 w-2.5" strokeWidth={2.5} />
+                              Copied
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Clean plate footer */}
+                  <div className="flex items-center justify-between px-4 pb-2 pt-3">
+                    <div className="flex items-baseline gap-2">
+                      <span className="font-display tabular text-[22px] leading-none text-[var(--ink)]">
                         No. {palette.id}
                       </span>
                       <span className="tabular text-xs text-[var(--ink-muted)]">
@@ -230,10 +272,10 @@ export function ResultsView({
                             ? `Remove Combination No. ${palette.id} from saved`
                             : `Save Combination No. ${palette.id}`
                         }
-                        className={`flex h-7 w-7 items-center justify-center rounded-[4px] border transition-colors ${
+                        className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
                           isFav
-                            ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
-                            : "border-[var(--rule)] text-[var(--ink-secondary)] hover:border-[var(--ink)]"
+                            ? "bg-[var(--ink)] text-[#f6f4ef]"
+                            : "bg-[var(--paper)] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
                         }`}
                       >
                         <Bookmark
@@ -245,45 +287,15 @@ export function ResultsView({
                       <button
                         type="button"
                         onClick={() => setActivePalette(palette)}
-                        className="text-xs font-medium text-[var(--ink-secondary)] underline underline-offset-4 transition-colors hover:text-[var(--ink)]"
+                        className="rounded-full bg-[var(--paper)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--paper-deep)]"
                       >
                         View details
                       </button>
                     </div>
                   </div>
 
-                  <div
-                    className="grid h-24 w-full"
-                    style={{
-                      gridTemplateColumns: `repeat(${palette.colors.length}, minmax(0, 1fr))`,
-                    }}
-                  >
-                    {palette.colors.map((c) => {
-                      const isBase = c.hex === baseColor.hex;
-                      const isPair = !isBase && pairColor?.hex === c.hex;
-                      const textColor = getReadableTextColor(c.hex);
-                      return (
-                        <button
-                          key={c.hex}
-                          type="button"
-                          onClick={() => void copyHex(c.hex)}
-                          title={`Copy ${c.name} (${c.hex.toUpperCase()})`}
-                          className={`relative flex h-full w-full flex-col justify-end p-2 text-left transition-opacity hover:opacity-90 ${
-                            isBase || isPair ? "ring-2 ring-inset ring-black/60" : ""
-                          }`}
-                          style={{ backgroundColor: c.hex, color: textColor }}
-                        >
-                          {(isBase || isPair) && (
-                            <span className="absolute left-1.5 top-1.5 rounded-[2px] bg-black/55 px-1.5 py-0.5 text-[10px] font-medium text-white">
-                              {isBase ? "Base" : "2nd"}
-                            </span>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <ul className="divide-y divide-[var(--rule)] px-3.5 py-1">
+                  {/* Quiet single-column pigment list */}
+                  <ul className="divide-y divide-[var(--rule)] px-4 pb-2">
                     {palette.colors.map((c) => {
                       const isBase = c.hex === baseColor.hex;
                       const isPair = !isBase && pairColor?.hex === c.hex;
@@ -295,11 +307,7 @@ export function ResultsView({
                         >
                           <div className="flex min-w-0 items-center gap-2">
                             <span
-                              className={`h-3 w-3 shrink-0 rounded-[2px] border ${
-                                isBase || isPair
-                                  ? "border-[var(--ink)]"
-                                  : "border-black/15"
-                              }`}
+                              className="h-3 w-3 shrink-0 rounded-full border border-black/15"
                               style={{ backgroundColor: c.hex }}
                             />
                             <span
@@ -316,17 +324,17 @@ export function ResultsView({
                             type="button"
                             onClick={() => void copyHex(c.hex)}
                             aria-label={`Copy ${c.name} hex code ${c.hex.toUpperCase()}`}
-                            className="tabular inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-[var(--rule)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink)]"
+                            className="tabular inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)]"
                           >
                             {copied ? (
                               <>
-                                <Check className="h-3 w-3" strokeWidth={2} />
-                                Copied
+                                <Check className="h-3 w-3 text-[var(--ink)]" strokeWidth={2.2} />
+                                <span className="text-[var(--ink)]">Copied</span>
                               </>
                             ) : (
                               <>
                                 {c.hex.toUpperCase()}
-                                <Copy className="h-3 w-3" strokeWidth={1.6} />
+                                <Copy className="h-3 w-3" strokeWidth={1.5} />
                               </>
                             )}
                           </button>
