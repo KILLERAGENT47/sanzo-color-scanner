@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Bookmark, Search, X } from "lucide-react";
-import { BottomNav } from "@/components/BottomNav";
+import { BottomNav, type NavTab } from "@/components/BottomNav";
 import { PaletteDetailSheet } from "@/components/PaletteDetailSheet";
 import { SWATCH_FAMILIES } from "@/lib/modes";
 import { browsePalettes } from "@/lib/palette-index";
@@ -12,11 +12,12 @@ interface BrowseViewProps {
   mode: AppMode;
   initialFavoritesOnly?: boolean;
   favoriteIds: readonly number[];
+  ownedHexes?: ReadonlySet<string>;
   onToggleFavorite: (id: number) => void;
   slotAssignments: Record<number, SlotAssignment>;
   onSaveSlotAssignment: (paletteId: number, next: SlotAssignment) => void;
   onBack: () => void;
-  onSwitchTab: (tab: "scan" | "browse" | "saved") => void;
+  onSwitchTab: (tab: NavTab) => void;
 }
 
 const SIZE_FILTERS: Array<PaletteSize | "all"> = ["all", 2, 3, 4];
@@ -26,6 +27,7 @@ export function BrowseView({
   mode,
   initialFavoritesOnly = false,
   favoriteIds,
+  ownedHexes,
   onToggleFavorite,
   slotAssignments,
   onSaveSlotAssignment,
@@ -224,6 +226,9 @@ export function BrowseView({
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {shown.map((palette) => {
                 const isFav = favSet.has(palette.id);
+                const ownedCount = ownedHexes
+                  ? palette.colors.filter((c) => ownedHexes.has(c.hex)).length
+                  : 0;
                 return (
                   <article
                     key={palette.id}
@@ -235,7 +240,7 @@ export function BrowseView({
                       className="block w-full text-left"
                     >
                       <div
-                        className="grid h-24 w-full"
+                        className="relative grid h-24 w-full"
                         style={{
                           gridTemplateColumns: `repeat(${palette.colors.length}, minmax(0, 1fr))`,
                         }}
@@ -247,6 +252,11 @@ export function BrowseView({
                             title={`${c.name} (${c.hex.toUpperCase()})`}
                           />
                         ))}
+                        {ownedCount > 0 && (
+                          <span className="tabular absolute left-1.5 top-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white">
+                            {ownedCount}/{palette.size} own
+                          </span>
+                        )}
                       </div>
                     </button>
 
@@ -320,7 +330,7 @@ export function BrowseView({
             setFavoritesOnly(false);
             setVisibleCount(PAGE_STEP);
           } else {
-            onSwitchTab("scan");
+            onSwitchTab(tab);
           }
         }}
       />
@@ -329,6 +339,7 @@ export function BrowseView({
         <PaletteDetailSheet
           palette={activePalette}
           mode={mode}
+          ownedHexes={ownedHexes}
           isFavorite={favSet.has(activePalette.id)}
           onToggleFavorite={onToggleFavorite}
           slotAssignment={slotAssignments[activePalette.id]}

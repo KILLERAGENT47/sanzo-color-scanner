@@ -1,13 +1,20 @@
 import { getColorByHex, getPaletteById } from "./palette-index";
-import type { AppMode, RecentScanEntry, SlotAssignment } from "./types";
+import type {
+  AppMode,
+  RecentScanEntry,
+  SlotAssignment,
+  WardrobeItem,
+} from "./types";
 
 const MODE_KEY = "sanzo_mode_v1";
 const FAVORITES_KEY = "sanzo_favorites_v1";
 const RECENTS_KEY = "sanzo_recent_scans_v1";
 const SLOTS_KEY = "sanzo_slot_assignments_v1";
+const WARDROBE_KEY = "sanzo_wardrobe_v1";
 
 const MAX_RECENTS = 12;
 const MAX_SLOT_RECORDS = 50;
+const MAX_WARDROBE_ITEMS = 200;
 
 function readStorage<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -45,13 +52,18 @@ export function loadFavorites(): number[] {
     new Set(
       saved.filter(
         (id): id is number =>
-          typeof id === "number" && Number.isInteger(id) && Boolean(getPaletteById(id))
+          typeof id === "number" &&
+          Number.isInteger(id) &&
+          Boolean(getPaletteById(id))
       )
     )
   );
 }
 
-export function toggleFavoriteId(current: readonly number[], id: number): number[] {
+export function toggleFavoriteId(
+  current: readonly number[],
+  id: number
+): number[] {
   if (!getPaletteById(id)) return [...current];
   const exists = current.includes(id);
   const next = exists ? current.filter((item) => item !== id) : [id, ...current];
@@ -84,7 +96,8 @@ export function addRecentScan(
 ): RecentScanEntry[] {
   const normalizedHex = entry.hex.toLowerCase();
   const deduped = current.filter(
-    (item) => !(item.hex.toLowerCase() === normalizedHex && item.mode === entry.mode)
+    (item) =>
+      !(item.hex.toLowerCase() === normalizedHex && item.mode === entry.mode)
   );
   const next: RecentScanEntry[] = [
     {
@@ -115,11 +128,64 @@ export function saveSlotAssignment(
   paletteId: number,
   assignment: SlotAssignment
 ): Record<number, SlotAssignment> {
-  const next: Record<number, SlotAssignment> = { ...current, [paletteId]: assignment };
+  const next: Record<number, SlotAssignment> = {
+    ...current,
+    [paletteId]: assignment,
+  };
   const keys = Object.keys(next);
   if (keys.length > MAX_SLOT_RECORDS) {
     delete next[Number(keys[0])];
   }
   writeStorage(SLOTS_KEY, next);
+  return next;
+}
+
+export function loadWardrobeItems(): WardrobeItem[] {
+  const saved = readStorage<unknown>(WARDROBE_KEY, []);
+  if (!Array.isArray(saved)) return [];
+  return saved
+    .filter((entry): entry is WardrobeItem => {
+      if (!entry || typeof entry !== "object") return false;
+      const e = entry as Partial<WardrobeItem>;
+      return (
+        typeof e.id === "string" &&
+        typeof e.label === "string" &&
+        typeof e.colorHex === "string" &&
+        typeof e.colorName === "string" &&
+        typeof e.createdAt === "number" &&
+        Boolean(getColorByHex(e.colorHex))
+      );
+    })
+    .slice(0, MAX_WARDROBE_ITEMS);
+}
+
+export function addWardrobeItem(
+  current: readonly WardrobeItem[],
+  item: { label: string; colorHex: string; tag?: string },
+  createdAt = Date.now()
+): WardrobeItem[] {
+  const cleanLabel = item.label.trim().slice(0, 60);
+  const color = getColorByHex(item.colorHex);
+  if (!cleanLabel || !color) return [...current];
+
+  const newEntry: WardrobeItem = {
+    id: `${createdAt}-${Math.random().toString(36).slice(2, 7)}`,
+    label: cleanLabel,
+    colorHex: color.hex,
+    colorName: color.name,
+    tag: item.tag,
+    createdAt,
+  };
+  const next = [newEntry, ...current].slice(0, MAX_WARDROBE_ITEMS);
+  writeStorage(WARDROBE_KEY, next);
+  return next;
+}
+
+export function removeWardrobeItem(
+  current: readonly WardrobeItem[],
+  id: string
+): WardrobeItem[] {
+  const next = current.filter((item) => item.id !== id);
+  writeStorage(WARDROBE_KEY, next);
   return next;
 }

@@ -1,8 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Bookmark, Check, ChevronDown, ChevronUp, Copy, X } from "lucide-react";
+import {
+  Bookmark,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  Download,
+  X,
+} from "lucide-react";
 import { buildDefaultAssignment, SlotVisualizer } from "@/components/SlotVisualizer";
+import { exportPaletteCardPng } from "@/lib/export-card";
+import { hapticTap } from "@/lib/haptics";
 import { MODE_CONFIG } from "@/lib/modes";
 import type { AppMode, Palette, SlotAssignment } from "@/lib/types";
 
@@ -11,6 +21,7 @@ interface PaletteDetailSheetProps {
   mode: AppMode;
   baseColorHex?: string;
   pairColorHex?: string | null;
+  ownedHexes?: ReadonlySet<string>;
   isFavorite: boolean;
   onToggleFavorite: (id: number) => void;
   slotAssignment?: SlotAssignment;
@@ -25,6 +36,7 @@ export function PaletteDetailSheet({
   mode,
   baseColorHex,
   pairColorHex,
+  ownedHexes,
   isFavorite,
   onToggleFavorite,
   slotAssignment,
@@ -33,18 +45,19 @@ export function PaletteDetailSheet({
   primaryActionLabel,
   onPrimaryAction,
 }: PaletteDetailSheetProps) {
-  const [copiedHex, setCopiedHex] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [showSpecs, setShowSpecs] = useState(false);
+  const [exportState, setExportState] = useState<"idle" | "done" | "error">("idle");
   const config = MODE_CONFIG[mode];
   const currentAssignment = slotAssignment ?? buildDefaultAssignment(palette);
 
-  const copyHex = async (hex: string) => {
-    const formatted = hex.toUpperCase();
+  const copyValue = async (key: string, value: string) => {
+    void hapticTap("light");
     try {
-      await navigator.clipboard.writeText(formatted);
+      await navigator.clipboard.writeText(value);
     } catch {
       const el = document.createElement("textarea");
-      el.value = formatted;
+      el.value = value;
       el.setAttribute("readonly", "");
       el.style.position = "absolute";
       el.style.left = "-9999px";
@@ -53,10 +66,17 @@ export function PaletteDetailSheet({
       document.execCommand("copy");
       document.body.removeChild(el);
     }
-    setCopiedHex(hex);
+    setCopiedKey(key);
     window.setTimeout(() => {
-      setCopiedHex((prev) => (prev === hex ? null : prev));
+      setCopiedKey((prev) => (prev === key ? null : prev));
     }, 1500);
+  };
+
+  const handleExport = async () => {
+    void hapticTap("medium");
+    const ok = await exportPaletteCardPng(palette, currentAssignment);
+    setExportState(ok ? "done" : "error");
+    window.setTimeout(() => setExportState("idle"), 2000);
   };
 
   return (
@@ -71,7 +91,6 @@ export function PaletteDetailSheet({
         className="animate-sheet-in safe-bottom max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[24px] bg-[var(--surface)] shadow-2xl sm:rounded-[20px]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Subtle drag handle on mobile */}
         <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
           <span className="h-1 w-10 rounded-full bg-[var(--rule-strong)]" />
         </div>
@@ -91,7 +110,10 @@ export function PaletteDetailSheet({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => onToggleFavorite(palette.id)}
+              onClick={() => {
+                void hapticTap("light");
+                onToggleFavorite(palette.id);
+              }}
               aria-pressed={isFavorite}
               aria-label={
                 isFavorite
@@ -130,25 +152,26 @@ export function PaletteDetailSheet({
             onChange={(next) => onSaveSlotAssignment(palette.id, next)}
           />
 
-          {/* Clean single-list colour reference with tap-to-copy HEX */}
           <div className="divide-y divide-[var(--rule)] border-t border-[var(--rule)]">
             {palette.colors.map((c) => {
               const isBase = baseColorHex !== undefined && c.hex === baseColorHex;
               const isPair =
                 !isBase && pairColorHex != null && c.hex === pairColorHex;
-              const copied = copiedHex === c.hex;
+              const isOwned = Boolean(ownedHexes?.has(c.hex));
+              const hexValue = c.hex.toUpperCase();
+              const rgbValue = `rgb(${c.rgb.join(", ")})`;
+              const cmykValue = `cmyk(${c.cmyk.join("%, ")}%)`;
+              const labValue = `lab(${c.labD50.map((v) => v.toFixed(1)).join(", ")})`;
+
               return (
-                <div
-                  key={c.hex}
-                  className="flex items-center justify-between gap-3 py-3"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className="h-9 w-9 shrink-0 rounded-[8px] border border-black/10"
-                      style={{ backgroundColor: c.hex }}
-                    />
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
+                <div key={c.hex} className="py-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className="h-9 w-9 shrink-0 rounded-[8px] border border-black/10"
+                        style={{ backgroundColor: c.hex }}
+                      />
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                         <span className="truncate text-sm font-medium text-[var(--ink)]">
                           {c.name}
                         </span>
@@ -162,32 +185,71 @@ export function PaletteDetailSheet({
                             2nd
                           </span>
                         )}
+                        {isOwned && (
+                          <span className="shrink-0 rounded-full bg-[var(--paper-deep)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-secondary)]">
+                            Owned
+                          </span>
+                        )}
                       </div>
-                      {showSpecs && (
-                        <div className="tabular mt-0.5 text-[11px] text-[var(--ink-muted)]">
-                          RGB {c.rgb.join(", ")} · CMYK {c.cmyk.join(", ")} · Lab{" "}
-                          {c.labD50.map((v) => v.toFixed(0)).join(", ")}
-                        </div>
-                      )}
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => void copyValue(`${c.hex}-hex`, hexValue)}
+                      className="tabular inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--paper)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--paper-deep)]"
+                    >
+                      {copiedKey === `${c.hex}-hex` ? (
+                        <>
+                          <Check className="h-3 w-3" strokeWidth={2.2} />
+                          Copied
+                        </>
+                      ) : (
+                        <>
+                          {hexValue}
+                          <Copy
+                            className="h-3 w-3 text-[var(--ink-muted)]"
+                            strokeWidth={1.6}
+                          />
+                        </>
+                      )}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void copyHex(c.hex)}
-                    className="tabular inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--paper)] px-3 py-1.5 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--paper-deep)]"
-                  >
-                    {copied ? (
-                      <>
-                        <Check className="h-3 w-3" strokeWidth={2.2} />
-                        Copied
-                      </>
-                    ) : (
-                      <>
-                        {c.hex.toUpperCase()}
-                        <Copy className="h-3 w-3 text-[var(--ink-muted)]" strokeWidth={1.6} />
-                      </>
-                    )}
-                  </button>
+
+                  {showSpecs && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5 pl-12">
+                      {[
+                        { id: "rgb", label: `RGB ${c.rgb.join(", ")}`, value: rgbValue },
+                        { id: "cmyk", label: `CMYK ${c.cmyk.join(", ")}`, value: cmykValue },
+                        {
+                          id: "lab",
+                          label: `Lab ${c.labD50.map((v) => v.toFixed(1)).join(", ")}`,
+                          value: labValue,
+                        },
+                      ].map((spec) => {
+                        const key = `${c.hex}-${spec.id}`;
+                        const copied = copiedKey === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => void copyValue(key, spec.value)}
+                            className="tabular inline-flex items-center gap-1 rounded-full bg-[var(--paper)] px-2.5 py-1 text-[11px] text-[var(--ink-secondary)] hover:bg-[var(--paper-deep)] hover:text-[var(--ink)]"
+                          >
+                            {copied ? (
+                              <>
+                                <Check className="h-3 w-3" strokeWidth={2} />
+                                Copied
+                              </>
+                            ) : (
+                              <>
+                                {spec.label}
+                                <Copy className="h-2.5 w-2.5" strokeWidth={1.6} />
+                              </>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -205,7 +267,7 @@ export function PaletteDetailSheet({
               </>
             ) : (
               <>
-                Show RGB / CMYK / Lab values
+                Show & copy RGB / CMYK / Lab
                 <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.7} />
               </>
             )}
@@ -218,12 +280,24 @@ export function PaletteDetailSheet({
           <div className="flex gap-2.5 pt-1">
             <button
               type="button"
-              onClick={onClose}
-              className="h-12 flex-1 rounded-[12px] bg-[var(--paper)] text-sm font-medium text-[var(--ink)] hover:bg-[var(--paper-deep)]"
+              onClick={() => void handleExport()}
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded-[12px] bg-[var(--paper)] text-sm font-medium text-[var(--ink)] hover:bg-[var(--paper-deep)]"
             >
-              Close
+              {exportState === "done" ? (
+                <>
+                  <Check className="h-4 w-4" strokeWidth={2} />
+                  Saved PNG
+                </>
+              ) : exportState === "error" ? (
+                "Export failed"
+              ) : (
+                <>
+                  <Download className="h-4 w-4" strokeWidth={1.7} />
+                  Export PNG
+                </>
+              )}
             </button>
-            {onPrimaryAction && primaryActionLabel && (
+            {onPrimaryAction && primaryActionLabel ? (
               <button
                 type="button"
                 onClick={() => {
@@ -233,6 +307,14 @@ export function PaletteDetailSheet({
                 className="h-12 flex-1 rounded-[12px] bg-[var(--ink)] text-sm font-medium text-[#f6f4ef] hover:opacity-90"
               >
                 {primaryActionLabel}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onClose}
+                className="h-12 flex-1 rounded-[12px] bg-[var(--ink)] text-sm font-medium text-[#f6f4ef] hover:opacity-90"
+              >
+                Done
               </button>
             )}
           </div>

@@ -20,6 +20,7 @@ interface ResultsViewProps {
   size: PaletteSize;
   mode: AppMode;
   favoriteIds: readonly number[];
+  ownedHexes?: ReadonlySet<string>;
   onToggleFavorite: (id: number) => void;
   slotAssignments: Record<number, SlotAssignment>;
   onSaveSlotAssignment: (paletteId: number, next: SlotAssignment) => void;
@@ -38,6 +39,7 @@ export function ResultsView({
   size,
   mode,
   favoriteIds,
+  ownedHexes,
   onToggleFavorite,
   slotAssignments,
   onSaveSlotAssignment,
@@ -259,7 +261,10 @@ export function ResultsView({
                         No. {palette.id}
                       </span>
                       <span className="tabular text-xs text-[var(--ink-muted)]">
-                        {palette.size} colours
+                        {ownedHexes &&
+                        palette.colors.some((c) => ownedHexes.has(c.hex))
+                          ? `${palette.colors.filter((c) => ownedHexes.has(c.hex)).length}/${palette.size} owned`
+                          : `${palette.size} colours`}
                       </span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -355,6 +360,7 @@ export function ResultsView({
           mode={mode}
           baseColorHex={baseColor.hex}
           pairColorHex={pairColor?.hex}
+          ownedHexes={ownedHexes}
           isFavorite={favSet.has(activePalette.id)}
           onToggleFavorite={onToggleFavorite}
           slotAssignment={slotAssignments[activePalette.id]}

@@ -1,16 +1,18 @@
 "use client";
 
-import { Bookmark, Grid2x2, ScanLine } from "lucide-react";
+import { Bookmark, Grid2x2, ScanLine, Shirt } from "lucide-react";
+
+export type NavTab = "scan" | "browse" | "saved" | "wardrobe";
 
 interface BottomNavProps {
-  active: "scan" | "browse" | "saved";
+  active: NavTab;
   savedCount: number;
-  onSelect: (tab: "scan" | "browse" | "saved") => void;
+  onSelect: (tab: NavTab) => void;
 }
 
 export function BottomNav({ active, savedCount, onSelect }: BottomNavProps) {
   const items: Array<{
-    id: "scan" | "browse" | "saved";
+    id: NavTab;
     label: string;
     ariaLabel: string;
     Icon: typeof ScanLine;
@@ -28,6 +30,12 @@ export function BottomNav({ active, savedCount, onSelect }: BottomNavProps) {
       ariaLabel: `Saved (${savedCount})`,
       Icon: Bookmark,
     },
+    {
+      id: "wardrobe",
+      label: "Closet",
+      ariaLabel: "Wardrobe list",
+      Icon: Shirt,
+    },
   ];
 
   return (
@@ -36,7 +44,7 @@ export function BottomNav({ active, savedCount, onSelect }: BottomNavProps) {
       className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--rule)] bg-[var(--surface)]/95 backdrop-blur-md"
       style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}
     >
-      <div className="mx-auto grid max-w-md grid-cols-3 px-2 pt-1.5">
+      <div className="mx-auto grid max-w-md grid-cols-4 px-2 pt-1.5">
         {items.map(({ id, label, ariaLabel, Icon }) => {
           const isActive = active === id;
           return (
@@ -58,7 +66,7 @@ export function BottomNav({ active, savedCount, onSelect }: BottomNavProps) {
                 fill={id === "saved" && isActive ? "currentColor" : "none"}
               />
               <span
-                className={`tabular text-[11px] leading-none ${
+                className={`tabular whitespace-nowrap text-[11px] leading-none ${
                   isActive ? "font-semibold" : "font-medium"
                 }`}
               >

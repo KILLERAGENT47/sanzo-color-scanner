@@ -1,5 +1,11 @@
 import { rgbToHex, srgbToLabD50 } from "./color-space";
-import type { RGB, SampledColorResult, SelectionRect } from "./types";
+import type {
+  RGB,
+  SampledColorResult,
+  SampleQuality,
+  SelectionRect,
+  WhiteBalanceGains,
+} from "./types";
 
 export interface ImageRegionInput {
   data: Uint8ClampedArray;
@@ -16,12 +22,89 @@ function median(values: number[]): number {
     : sorted[mid];
 }
 
+function clampByte(n: number): number {
+  return Math.max(0, Math.min(255, Math.round(n)));
+}
+
+function clampGain(g: number): number {
+  if (!Number.isFinite(g) || g <= 0) return 1;
+  return Math.max(0.55, Math.min(1.85, g));
+}
+
+/**
+ * Computes conservative per-channel white-balance gains from a neutral/white reference patch
+ * (for example, a white clothing care tag or plain paper in the same lighting).
+ * Gains normalize the patch toward its mean luminance rather than hard-clipping to 255,
+ * preserving fabric lightness while removing yellow/blue indoor colour casts.
+ */
+export function computeWhiteBalanceGains(refRgb: RGB): WhiteBalanceGains {
+  const [r, g, b] = refRgb;
+  const mean = (r + g + b) / 3;
+  if (mean < 20) return [1, 1, 1];
+  return [
+    clampGain(mean / Math.max(1, r)),
+    clampGain(mean / Math.max(1, g)),
+    clampGain(mean / Math.max(1, b)),
+  ];
+}
+
+export function applyWhiteBalance(
+  rgb: RGB,
+  gains?: WhiteBalanceGains | null
+): RGB {
+  if (!gains) return rgb;
+  return [
+    clampByte(rgb[0] * gains[0]),
+    clampByte(rgb[1] * gains[1]),
+    clampByte(rgb[2] * gains[2]),
+  ];
+}
+
 export function clampSelectionRect(rect: SelectionRect): SelectionRect {
   const x = Math.max(0, Math.min(0.98, rect.x));
   const y = Math.max(0, Math.min(0.98, rect.y));
   const width = Math.max(0.02, Math.min(1 - x, rect.width));
   const height = Math.max(0.02, Math.min(1 - y, rect.height));
   return { x, y, width, height };
+}
+
+function assessQuality(
+  rawPixels: Array<{ r: number; g: number; b: number; luma: number }>,
+  dominantCount: number,
+  medianLuma: number
+): SampleQuality {
+  const n = rawPixels.length;
+  const meanLuma = rawPixels.reduce((sum, p) => sum + p.luma, 0) / n;
+  const variance =
+    rawPixels.reduce((sum, p) => sum + (p.luma - meanLuma) ** 2, 0) / n;
+  const stdDevLuma = Number(Math.sqrt(variance).toFixed(1));
+  const dominantShare = Number((dominantCount / n).toFixed(2));
+
+  if (stdDevLuma > 34 || (n >= 16 && dominantShare < 0.28)) {
+    return {
+      stdDevLuma,
+      dominantShare,
+      warning: "mixed",
+      message: "Mixed colours or pattern detected — drag a tighter box onto one solid area.",
+    };
+  }
+  if (medianLuma < 36) {
+    return {
+      stdDevLuma,
+      dominantShare,
+      warning: "shadow",
+      message: "Deep shadow — move into brighter natural light for a truer reading.",
+    };
+  }
+  if (medianLuma > 244) {
+    return {
+      stdDevLuma,
+      dominantShare,
+      warning: "overexposed",
+      message: "Very bright glare — tilt the fabric slightly to avoid direct reflection.",
+    };
+  }
+  return { stdDevLuma, dominantShare };
 }
 
 /**
@@ -32,22 +115,31 @@ export function clampSelectionRect(rect: SelectionRect): SelectionRect {
  * 4. Finds the dominant coarse RGB bucket (step 16) to ignore stray background pixels.
  * 5. Computes the channel-wise median across the dominant bucket and its immediate neighbours,
  *    trimmed by luminance to avoid specular highlights and deep shadows.
+ * 6. Optionally applies white-balance channel gains and reports mixed/shadow/glare quality.
  */
 export function sampleRepresentativeColor(
   image: ImageRegionInput,
-  rect: SelectionRect
+  rect: SelectionRect,
+  wbGains?: WhiteBalanceGains | null
 ): SampledColorResult {
   const safe = clampSelectionRect(rect);
   const startX = Math.floor(safe.x * image.width);
   const startY = Math.floor(safe.y * image.height);
-  const endX = Math.max(startX + 1, Math.min(image.width, Math.ceil((safe.x + safe.width) * image.width)));
-  const endY = Math.max(startY + 1, Math.min(image.height, Math.ceil((safe.y + safe.height) * image.height)));
+  const endX = Math.max(
+    startX + 1,
+    Math.min(image.width, Math.ceil((safe.x + safe.width) * image.width))
+  );
+  const endY = Math.max(
+    startY + 1,
+    Math.min(image.height, Math.ceil((safe.y + safe.height) * image.height))
+  );
 
   const regionW = endX - startX;
   const regionH = endY - startY;
   const totalPixels = regionW * regionH;
   const maxSamples = 4096;
-  const stride = totalPixels > maxSamples ? Math.ceil(Math.sqrt(totalPixels / maxSamples)) : 1;
+  const stride =
+    totalPixels > maxSamples ? Math.ceil(Math.sqrt(totalPixels / maxSamples)) : 1;
 
   const pixels: Array<{ r: number; g: number; b: number; luma: number }> = [];
   for (let y = startY; y < endY; y += stride) {
@@ -77,7 +169,10 @@ export function sampleRepresentativeColor(
   }
 
   // Dominant coarse RGB bucket (quantized to 16-value steps)
-  const buckets = new Map<string, { br: number; bg: number; bb: number; count: number }>();
+  const buckets = new Map<
+    string,
+    { br: number; bg: number; bb: number; count: number }
+  >();
   for (const p of working) {
     const br = p.r >> 4;
     const bg = p.g >> 4;
@@ -107,15 +202,21 @@ export function sampleRepresentativeColor(
   );
 
   const finalSet = cluster.length >= 3 ? cluster : working;
-  const r = Math.round(median(finalSet.map((p) => p.r)));
-  const g = Math.round(median(finalSet.map((p) => p.g)));
-  const b = Math.round(median(finalSet.map((p) => p.b)));
-  const rgb: RGB = [r, g, b];
+  const rawRgb: RGB = [
+    Math.round(median(finalSet.map((p) => p.r))),
+    Math.round(median(finalSet.map((p) => p.g))),
+    Math.round(median(finalSet.map((p) => p.b))),
+  ];
+  const rgb = applyWhiteBalance(rawRgb, wbGains);
+  const medianLuma = 0.2126 * rawRgb[0] + 0.7152 * rawRgb[1] + 0.0722 * rawRgb[2];
+  const quality = assessQuality(pixels, cluster.length, medianLuma);
 
   return {
     rgb,
     hex: rgbToHex(rgb),
     labD50: srgbToLabD50(rgb),
     sampleCount: finalSet.length,
+    quality,
+    whiteBalanced: Boolean(wbGains),
   };
 }

@@ -140,4 +140,50 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     await expect(page.getByText("Saved combinations")).toBeVisible();
     await expect(page.getByText("No. 1", { exact: true })).toBeVisible();
   });
+
+  test("Phase 2: Wardrobe list tags owned palettes, and cropper shows WB/zoom + detail shows Export PNG & specs", async ({
+    page,
+  }) => {
+    await page.goto("./");
+
+    // Add a clothing item to Closet
+    await page.getByRole("button", { name: "Wardrobe list" }).click();
+    await expect(page.getByRole("heading", { name: "Wardrobe" })).toBeVisible();
+    await page.getByLabel("Clothing item name").fill("Linen shirt");
+    await page.getByRole("button", { name: /Choose a Sanzo colour/i }).click();
+    await page.getByPlaceholder("Search name or #HEX").fill("#d96629");
+    await page.getByRole("button", { name: /English Red/i }).click();
+    await page.getByRole("button", { name: "Save to wardrobe" }).click();
+    await expect(page.getByText("Linen shirt")).toBeVisible();
+
+    // Browse should now mark Combination No. 1 as 1/2 own
+    await page.getByRole("button", { name: "Browse 348 palettes" }).click();
+    await expect(page.getByText("1/2 own").first()).toBeVisible();
+
+    // Detail sheet exposes Export PNG and copyable RGB/CMYK/Lab specs
+    await page.getByRole("button", { name: "No. 1", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Export PNG" })).toBeVisible();
+    await page.getByRole("button", { name: /Show & copy RGB/i }).click();
+    await expect(page.getByRole("button", { name: /RGB 217, 102, 41/i })).toBeVisible();
+    await page.getByRole("button", { name: "Close palette details" }).click();
+
+    // Verify White Balance & Zoom toolbar appear on RegionSelector
+    await page.getByRole("button", { name: "Scan tab" }).click();
+    const pngBase64 = await page.evaluate(() => {
+      const c = document.createElement("canvas");
+      c.width = 40;
+      c.height = 40;
+      const ctx = c.getContext("2d")!;
+      ctx.fillStyle = "#437742";
+      ctx.fillRect(0, 0, 40, 40);
+      return c.toDataURL("image/png").split(",")[1];
+    });
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "shirt.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(pngBase64, "base64"),
+    });
+    await expect(page.getByRole("button", { name: "White balance" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "1×" })).toBeVisible();
+  });
 });

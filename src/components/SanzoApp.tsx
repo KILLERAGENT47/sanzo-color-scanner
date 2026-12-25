@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { App as CapApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import { Camera, Home, ImagePlus, Search, Shirt } from "lucide-react";
-import { BottomNav } from "@/components/BottomNav";
+import { BottomNav, type NavTab } from "@/components/BottomNav";
 import { BrowseView } from "@/components/BrowseView";
 import { CameraView } from "@/components/CameraView";
 import { ColorMatchSheet } from "@/components/ColorMatchSheet";
@@ -10,14 +12,19 @@ import { ManualSearchSheet } from "@/components/ManualSearchSheet";
 import { RegionSelector } from "@/components/RegionSelector";
 import { ResultsView } from "@/components/ResultsView";
 import { SizeSelector } from "@/components/SizeSelector";
+import { WardrobeView } from "@/components/WardrobeView";
 import { findClosestColors } from "@/lib/color-matcher";
+import { hapticTap } from "@/lib/haptics";
 import { getColorByHex, getPaletteById } from "@/lib/palette-index";
 import {
   addRecentScan,
+  addWardrobeItem,
   loadAppMode,
   loadFavorites,
   loadRecentScans,
   loadSlotAssignments,
+  loadWardrobeItems,
+  removeWardrobeItem,
   saveAppMode,
   saveSlotAssignment,
   toggleFavoriteId,
@@ -30,6 +37,7 @@ import type {
   SampledColorResult,
   SanzoColor,
   SlotAssignment,
+  WardrobeItem,
 } from "@/lib/types";
 
 type Step =
@@ -39,7 +47,8 @@ type Step =
   | "match"
   | "size"
   | "results"
-  | "browse";
+  | "browse"
+  | "wardrobe";
 
 // Real featured Sanzo Wada plates users can tap through on the home screen
 const FEATURED_PLATE_IDS = [176, 33, 27, 1, 206, 342];
@@ -51,6 +60,7 @@ export function SanzoApp() {
   const [mode, setMode] = useState<AppMode>("wardrobe");
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [recents, setRecents] = useState<RecentScanEntry[]>([]);
+  const [wardrobeItems, setWardrobeItems] = useState<WardrobeItem[]>([]);
   const [slotAssignments, setSlotAssignments] = useState<
     Record<number, SlotAssignment>
   >({});
@@ -69,6 +79,14 @@ export function SanzoApp() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
 
+  const stateRef = useRef({ step, searchOpen, sampled: Boolean(sampled) });
+  stateRef.current = { step, searchOpen, sampled: Boolean(sampled) };
+
+  const ownedHexes = useMemo(
+    () => new Set(wardrobeItems.map((item) => item.colorHex.toLowerCase())),
+    [wardrobeItems]
+  );
+
   const featuredPalette = useMemo(
     () =>
       getPaletteById(FEATURED_PLATE_IDS[featuredIdx % FEATURED_PLATE_IDS.length]) ??
@@ -80,15 +98,58 @@ export function SanzoApp() {
     setMode(loadAppMode());
     setFavoriteIds(loadFavorites());
     setRecents(loadRecentScans());
+    setWardrobeItems(loadWardrobeItems());
     setSlotAssignments(loadSlotAssignments());
   }, []);
 
+  // Android hardware back button walks cleanly back through screens instead of exiting
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let handlePromise: Promise<{ remove: () => Promise<void> }> | null = null;
+    try {
+      handlePromise = CapApp.addListener("backButton", () => {
+        const cur = stateRef.current;
+        if (cur.searchOpen) {
+          setSearchOpen(false);
+          setSearchTarget("base");
+          return;
+        }
+        switch (cur.step) {
+          case "results":
+            setStep("size");
+            break;
+          case "size":
+            setStep(cur.sampled ? "match" : "home");
+            break;
+          case "match":
+            setStep("select");
+            break;
+          case "select":
+          case "camera":
+          case "browse":
+          case "wardrobe":
+            setStep("home");
+            break;
+          default:
+            void CapApp.minimizeApp();
+        }
+      });
+    } catch {
+      // Ignore outside native shell
+    }
+    return () => {
+      handlePromise?.then((h) => h.remove()).catch(() => {});
+    };
+  }, []);
+
   const handleModeChange = (next: AppMode) => {
+    void hapticTap("light");
     setMode(next);
     saveAppMode(next);
   };
 
   const handleToggleFavorite = (id: number) => {
+    void hapticTap("light");
     setFavoriteIds((prev) => toggleFavoriteId(prev, id));
   };
 
@@ -97,6 +158,18 @@ export function SanzoApp() {
     assignment: SlotAssignment
   ) => {
     setSlotAssignments((prev) => saveSlotAssignment(prev, paletteId, assignment));
+  };
+
+  const handleAddWardrobeItem = (input: {
+    label: string;
+    colorHex: string;
+    tag?: string;
+  }) => {
+    setWardrobeItems((prev) => addWardrobeItem(prev, input));
+  };
+
+  const handleRemoveWardrobeItem = (id: string) => {
+    setWardrobeItems((prev) => removeWardrobeItem(prev, id));
   };
 
   const openGallery = () => {
@@ -180,15 +253,17 @@ export function SanzoApp() {
     setStep("results");
   };
 
-  const handleTabSwitch = (tab: "scan" | "browse" | "saved") => {
+  const handleTabSwitch = (tab: NavTab) => {
     if (tab === "scan") {
       setStep("home");
     } else if (tab === "browse") {
       setBrowseFavoritesOnly(false);
       setStep("browse");
-    } else {
+    } else if (tab === "saved") {
       setBrowseFavoritesOnly(true);
       setStep("browse");
+    } else {
+      setStep("wardrobe");
     }
   };
 
@@ -215,7 +290,6 @@ export function SanzoApp() {
 
       {step === "home" && (
         <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
-          {/* Calm minimal top bar */}
           <header className="safe-top flex items-center justify-between px-5 pb-2">
             <div className="flex items-center gap-2">
               <span
@@ -246,10 +320,11 @@ export function SanzoApp() {
           </header>
 
           <main className="pb-tab-bar mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-4">
-            {/* Hero pigment plate drawn straight from the real Sanzo Wada book */}
             <button
               type="button"
-              onClick={() => setFeaturedIdx((i) => (i + 1) % FEATURED_PLATE_IDS.length)}
+              onClick={() =>
+                setFeaturedIdx((i) => (i + 1) % FEATURED_PLATE_IDS.length)
+              }
               aria-label={`Cycle featured Sanzo palette, currently Combination No. ${featuredPalette.id}`}
               className="card-surface group block w-full overflow-hidden rounded-[22px] text-left transition-transform duration-150 active:scale-[0.99]"
             >
@@ -282,7 +357,6 @@ export function SanzoApp() {
               </div>
             </button>
 
-            {/* Primary heading & mode toggle */}
             <div className="mt-7 flex items-end justify-between gap-3">
               <div>
                 <h1 className="font-display text-[44px] leading-[1.02] tracking-[-0.02em] text-[var(--ink)]">
@@ -296,7 +370,6 @@ export function SanzoApp() {
               </div>
             </div>
 
-            {/* Clean pill toggle for Wardrobe vs Home */}
             <div
               className="mt-5 inline-flex self-start rounded-full bg-[var(--paper-deep)] p-1"
               role="group"
@@ -336,7 +409,6 @@ export function SanzoApp() {
               </div>
             )}
 
-            {/* Clear, tactile primary actions */}
             <div className="mt-6 flex flex-col gap-2.5">
               <button
                 type="button"
@@ -356,7 +428,6 @@ export function SanzoApp() {
               </button>
             </div>
 
-            {/* Compact recent colour-only strip */}
             {recents.length > 0 && (
               <section aria-label="Recent colours" className="mt-7">
                 <div className="mb-2.5 flex items-baseline justify-between px-0.5">
@@ -481,6 +552,7 @@ export function SanzoApp() {
           size={paletteSize}
           mode={mode}
           favoriteIds={favoriteIds}
+          ownedHexes={ownedHexes}
           onToggleFavorite={handleToggleFavorite}
           slotAssignments={slotAssignments}
           onSaveSlotAssignment={handleSaveSlotAssignment}
@@ -500,10 +572,29 @@ export function SanzoApp() {
           mode={mode}
           initialFavoritesOnly={browseFavoritesOnly}
           favoriteIds={favoriteIds}
+          ownedHexes={ownedHexes}
           onToggleFavorite={handleToggleFavorite}
           slotAssignments={slotAssignments}
           onSaveSlotAssignment={handleSaveSlotAssignment}
           onBack={() => setStep("home")}
+          onSwitchTab={handleTabSwitch}
+        />
+      )}
+
+      {step === "wardrobe" && (
+        <WardrobeView
+          items={wardrobeItems}
+          savedCount={favoriteIds.length}
+          onAddItem={handleAddWardrobeItem}
+          onRemoveItem={handleRemoveWardrobeItem}
+          onExploreColor={(color, tag) => {
+            setMode("wardrobe");
+            saveAppMode("wardrobe");
+            setBaseColor(color);
+            setBaseTag(tag);
+            setPairColor(null);
+            setStep("size");
+          }}
           onSwitchTab={handleTabSwitch}
         />
       )}

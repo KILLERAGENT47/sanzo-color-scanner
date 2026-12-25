@@ -1,10 +1,20 @@
 export type RGB = readonly [number, number, number];
 export type CMYK = readonly [number, number, number, number];
 export type Lab = readonly [number, number, number];
+export type WhiteBalanceGains = readonly [number, number, number];
 
 export type PaletteSize = 2 | 3 | 4;
 
 export type AppMode = "wardrobe" | "home";
+
+export type SampleWarning = "mixed" | "shadow" | "overexposed";
+
+export interface SampleQuality {
+  readonly stdDevLuma: number;
+  readonly dominantShare: number;
+  readonly warning?: SampleWarning;
+  readonly message?: string;
+}
 
 export interface SanzoColor {
   readonly name: string;
@@ -52,6 +62,8 @@ export interface SampledColorResult {
   readonly hex: string;
   readonly labD50: Lab;
   readonly sampleCount: number;
+  readonly quality?: SampleQuality;
+  readonly whiteBalanced?: boolean;
 }
 
 export interface RecentScanEntry {
@@ -65,6 +77,15 @@ export interface RecentScanEntry {
 export interface SlotAssignment {
   /** Maps colour hex -> slot number (1..4). Multiple colours can share a number when pairing items. */
   readonly slots: Record<string, number>;
-  /** Maps item tag (e.g. "Shirt", "Jacket", "Sofa") -> slot number (1..4). */
+  /** Maps item tag (e.g. "Top", "Jacket", "Trousers") -> slot number (1..4). */
   readonly itemTags: Record<string, number>;
+}
+
+export interface WardrobeItem {
+  readonly id: string;
+  readonly label: string;
+  readonly colorHex: string;
+  readonly colorName: string;
+  readonly tag?: string;
+  readonly createdAt: number;
 }
