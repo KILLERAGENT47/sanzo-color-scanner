@@ -196,4 +196,37 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     expect(box!.width).toBeLessThanOrEqual(32);
     expect(box!.height).toBeLessThanOrEqual(32);
   });
+
+  test("Outfit Builder: pick template, search plain word 'red', view Sanzo combos, swap & save", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    await page.getByRole("button", { name: "Outfit builder" }).click();
+    await expect(page.getByRole("heading", { name: "Outfit", exact: true })).toBeVisible();
+
+    // Confirm 5-tab bar fits cleanly without horizontal overflow
+    const navOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth
+    );
+    expect(navOverflow).toBe(false);
+
+    // Choose quick template: T-shirt + Overcoat + Trousers
+    await page.getByRole("button", { name: /T-shirt \+ Overcoat \+ Trousers/i }).click();
+    await expect(page.getByText("1. T-shirt")).toBeVisible();
+    await expect(page.getByText("2. Overcoat")).toBeVisible();
+    await expect(page.getByText("3. Trousers")).toBeVisible();
+
+    // Plain-word colour search "red"
+    await page.getByPlaceholder("Type red, navy, olive, cream, or #HEX").fill("red");
+    await page.getByRole("button", { name: /Etruscan Red/i }).first().click();
+
+    await expect(page.getByRole("heading", { name: "Suggested combos" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Swap colours" }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Swap colours" }).first().click();
+    await page.getByRole("button", { name: "Save outfit" }).first().click();
+
+    // Return to Outfit home and verify saved outfit appears
+    await page.getByRole("button", { name: "Outfit", exact: true }).click();
+    await expect(page.getByText("T-shirt · Overcoat · Trousers").first()).toBeVisible();
+  });
 });

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Plus, Shirt, Trash2 } from "lucide-react";
-import { BottomNav } from "@/components/BottomNav";
+import { BottomNav, type NavTab } from "@/components/BottomNav";
 import { ManualSearchSheet } from "@/components/ManualSearchSheet";
 import { hapticTap } from "@/lib/haptics";
 import { MODE_CONFIG } from "@/lib/modes";
@@ -15,7 +15,7 @@ interface WardrobeViewProps {
   onAddItem: (input: { label: string; colorHex: string; tag?: string }) => void;
   onRemoveItem: (id: string) => void;
   onExploreColor: (color: SanzoColor, tag?: string) => void;
-  onSwitchTab: (tab: "scan" | "browse" | "saved" | "wardrobe") => void;
+  onSwitchTab: (tab: NavTab) => void;
 }
 
 const GARMENT_TAGS = MODE_CONFIG.wardrobe.tags;

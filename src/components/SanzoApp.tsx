@@ -9,6 +9,7 @@ import { BrowseView } from "@/components/BrowseView";
 import { CameraView } from "@/components/CameraView";
 import { ColorMatchSheet } from "@/components/ColorMatchSheet";
 import { ManualSearchSheet } from "@/components/ManualSearchSheet";
+import { OutfitView, type OutfitSubView } from "@/components/OutfitView";
 import { RegionSelector } from "@/components/RegionSelector";
 import { ResultsView } from "@/components/ResultsView";
 import { SizeSelector } from "@/components/SizeSelector";
@@ -22,20 +23,25 @@ import {
   loadAppMode,
   loadFavorites,
   loadRecentScans,
+  loadSavedOutfits,
   loadSlotAssignments,
   loadWardrobeItems,
+  removeSavedOutfit,
   removeWardrobeItem,
   saveAppMode,
+  saveOutfit,
   saveSlotAssignment,
   toggleFavoriteId,
 } from "@/lib/storage";
 import type {
   AppMode,
   ColorMatch,
+  OutfitPieceSlot,
   PaletteSize,
   RecentScanEntry,
   SampledColorResult,
   SanzoColor,
+  SavedOutfit,
   SlotAssignment,
   WardrobeItem,
 } from "@/lib/types";
@@ -48,6 +54,7 @@ type Step =
   | "size"
   | "results"
   | "browse"
+  | "outfit"
   | "wardrobe";
 
 // Real featured Sanzo Wada plates users can tap through on the home screen
@@ -61,6 +68,15 @@ export function SanzoApp() {
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [recents, setRecents] = useState<RecentScanEntry[]>([]);
   const [wardrobeItems, setWardrobeItems] = useState<WardrobeItem[]>([]);
+  const [savedOutfits, setSavedOutfits] = useState<SavedOutfit[]>([]);
+  const [outfitSubView, setOutfitSubView] = useState<OutfitSubView>("home");
+  const [outfitSlots, setOutfitSlots] = useState<OutfitPieceSlot[]>([]);
+  const [outfitActivePieceId, setOutfitActivePieceId] = useState<string | null>(
+    null
+  );
+  const [outfitReturnPieceId, setOutfitReturnPieceId] = useState<string | null>(
+    null
+  );
   const [slotAssignments, setSlotAssignments] = useState<
     Record<number, SlotAssignment>
   >({});
@@ -79,8 +95,20 @@ export function SanzoApp() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
 
-  const stateRef = useRef({ step, searchOpen, sampled: Boolean(sampled) });
-  stateRef.current = { step, searchOpen, sampled: Boolean(sampled) };
+  const stateRef = useRef({
+    step,
+    searchOpen,
+    sampled: Boolean(sampled),
+    outfitSubView,
+    outfitReturnPieceId,
+  });
+  stateRef.current = {
+    step,
+    searchOpen,
+    sampled: Boolean(sampled),
+    outfitSubView,
+    outfitReturnPieceId,
+  };
 
   const ownedHexes = useMemo(
     () => new Set(wardrobeItems.map((item) => item.colorHex.toLowerCase())),
@@ -99,6 +127,7 @@ export function SanzoApp() {
     setFavoriteIds(loadFavorites());
     setRecents(loadRecentScans());
     setWardrobeItems(loadWardrobeItems());
+    setSavedOutfits(loadSavedOutfits());
     setSlotAssignments(loadSlotAssignments());
   }, []);
 
@@ -124,8 +153,22 @@ export function SanzoApp() {
           case "match":
             setStep("select");
             break;
-          case "select":
           case "camera":
+          case "select":
+            if (cur.outfitReturnPieceId) {
+              setOutfitReturnPieceId(null);
+              setStep("outfit");
+            } else {
+              setStep("home");
+            }
+            break;
+          case "outfit":
+            if (cur.outfitSubView !== "home") {
+              setOutfitSubView("home");
+            } else {
+              setStep("home");
+            }
+            break;
           case "browse":
           case "wardrobe":
             setStep("home");
@@ -224,11 +267,32 @@ export function SanzoApp() {
   };
 
   const handleBaseColorConfirmed = (color: SanzoColor, tag?: string) => {
+    recordColorChoice(color, tag);
+    if (outfitReturnPieceId) {
+      setOutfitSlots((prev) =>
+        prev.map((slot) =>
+          slot.pieceId === outfitReturnPieceId
+            ? { ...slot, colorHex: color.hex }
+            : slot
+        )
+      );
+      setOutfitReturnPieceId(null);
+      setOutfitSubView("build");
+      setStep("outfit");
+      return;
+    }
     setBaseColor(color);
     setBaseTag(tag);
     setPairColor(null);
-    recordColorChoice(color, tag);
     setStep("size");
+  };
+
+  const handleSaveOutfit = (outfit: Omit<SavedOutfit, "id" | "createdAt">) => {
+    setSavedOutfits((prev) => saveOutfit(prev, outfit));
+  };
+
+  const handleRemoveOutfit = (id: string) => {
+    setSavedOutfits((prev) => removeSavedOutfit(prev, id));
   };
 
   const handleSearchColorSelected = (color: SanzoColor) => {
@@ -254,11 +318,15 @@ export function SanzoApp() {
   };
 
   const handleTabSwitch = (tab: NavTab) => {
+    setOutfitReturnPieceId(null);
     if (tab === "scan") {
       setStep("home");
     } else if (tab === "browse") {
       setBrowseFavoritesOnly(false);
       setStep("browse");
+    } else if (tab === "outfit") {
+      setOutfitSubView("home");
+      setStep("outfit");
     } else if (tab === "saved") {
       setBrowseFavoritesOnly(true);
       setStep("browse");
@@ -494,14 +562,21 @@ export function SanzoApp() {
         <CameraView
           onCapture={handleCameraCapture}
           onUploadClick={openGallery}
-          onClose={() => setStep("home")}
+          onClose={() => {
+            if (outfitReturnPieceId) {
+              setOutfitReturnPieceId(null);
+              setStep("outfit");
+            } else {
+              setStep("home");
+            }
+          }}
         />
       )}
 
       {step === "select" && imageSrc && (
         <RegionSelector
           imageSrc={imageSrc}
-          mode={mode}
+          mode={outfitReturnPieceId ? "wardrobe" : mode}
           retakeLabel={inputOrigin === "camera" ? "Retake" : "Replace"}
           onRetake={() => {
             if (inputOrigin === "camera") {
@@ -518,7 +593,7 @@ export function SanzoApp() {
         <ColorMatchSheet
           sampled={sampled}
           matches={matches}
-          mode={mode}
+          mode={outfitReturnPieceId ? "wardrobe" : mode}
           onBack={() => setStep("select")}
           onConfirm={handleBaseColorConfirmed}
           onOpenSearch={() => {
@@ -577,6 +652,28 @@ export function SanzoApp() {
           slotAssignments={slotAssignments}
           onSaveSlotAssignment={handleSaveSlotAssignment}
           onBack={() => setStep("home")}
+          onSwitchTab={handleTabSwitch}
+        />
+      )}
+
+      {step === "outfit" && (
+        <OutfitView
+          subView={outfitSubView}
+          onSubViewChange={setOutfitSubView}
+          slots={outfitSlots}
+          onSlotsChange={setOutfitSlots}
+          activePieceId={outfitActivePieceId}
+          onActivePieceIdChange={setOutfitActivePieceId}
+          savedOutfits={savedOutfits}
+          savedCount={favoriteIds.length}
+          ownedHexes={ownedHexes}
+          onSaveOutfit={handleSaveOutfit}
+          onRemoveOutfit={handleRemoveOutfit}
+          onStartCameraForPiece={(pieceId) => {
+            setOutfitActivePieceId(pieceId);
+            setOutfitReturnPieceId(pieceId);
+            setStep("camera");
+          }}
           onSwitchTab={handleTabSwitch}
         />
       )}

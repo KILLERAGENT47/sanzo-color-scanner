@@ -1,8 +1,8 @@
 "use client";
 
-import { Bookmark, Grid2x2, ScanLine, Shirt } from "lucide-react";
+import { Bookmark, Grid2x2, Layers, ScanLine, Shirt } from "lucide-react";
 
-export type NavTab = "scan" | "browse" | "saved" | "wardrobe";
+export type NavTab = "scan" | "browse" | "outfit" | "saved" | "wardrobe";
 
 interface BottomNavProps {
   active: NavTab;
@@ -24,9 +24,10 @@ export function BottomNav({ active, savedCount, onSelect }: BottomNavProps) {
       ariaLabel: "Browse 348 palettes",
       Icon: Grid2x2,
     },
+    { id: "outfit", label: "Outfit", ariaLabel: "Outfit builder", Icon: Layers },
     {
       id: "saved",
-      label: savedCount > 0 ? `Saved (${savedCount})` : "Saved",
+      label: savedCount > 0 ? `Saved` : "Saved",
       ariaLabel: `Saved (${savedCount})`,
       Icon: Bookmark,
     },
@@ -44,7 +45,7 @@ export function BottomNav({ active, savedCount, onSelect }: BottomNavProps) {
       className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--rule)] bg-[var(--surface)]/95 backdrop-blur-md"
       style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}
     >
-      <div className="mx-auto grid max-w-md grid-cols-4 px-2 pt-1.5">
+      <div className="mx-auto grid max-w-md grid-cols-5 px-1 pt-1.5">
         {items.map(({ id, label, ariaLabel, Icon }) => {
           const isActive = active === id;
           return (
@@ -54,19 +55,26 @@ export function BottomNav({ active, savedCount, onSelect }: BottomNavProps) {
               onClick={() => onSelect(id)}
               aria-current={isActive ? "page" : undefined}
               aria-label={ariaLabel}
-              className={`flex h-12 flex-col items-center justify-center gap-0.5 rounded-[10px] transition-colors duration-150 ${
+              className={`relative flex h-12 flex-col items-center justify-center gap-0.5 rounded-[10px] transition-colors duration-150 ${
                 isActive
                   ? "text-[var(--ink)]"
                   : "text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]"
               }`}
             >
-              <Icon
-                className="h-5 w-5"
-                strokeWidth={isActive ? 2 : 1.5}
-                fill={id === "saved" && isActive ? "currentColor" : "none"}
-              />
+              <span className="relative">
+                <Icon
+                  className="h-5 w-5"
+                  strokeWidth={isActive ? 2 : 1.5}
+                  fill={id === "saved" && isActive ? "currentColor" : "none"}
+                />
+                {id === "saved" && savedCount > 0 && (
+                  <span className="tabular absolute -right-2 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[var(--ink)] px-1 text-[9px] font-semibold leading-none text-[#f6f4ef]">
+                    {savedCount > 99 ? "99+" : savedCount}
+                  </span>
+                )}
+              </span>
               <span
-                className={`tabular whitespace-nowrap text-[11px] leading-none ${
+                className={`whitespace-nowrap text-[10px] leading-none ${
                   isActive ? "font-semibold" : "font-medium"
                 }`}
               >

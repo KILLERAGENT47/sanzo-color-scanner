@@ -89,3 +89,31 @@ export interface WardrobeItem {
   readonly tag?: string;
   readonly createdAt: number;
 }
+
+export type OutfitLayer = 1 | 2 | 3 | 4;
+
+export interface OutfitCategory {
+  readonly id: string;
+  readonly label: string;
+  readonly layer: OutfitLayer;
+  readonly group: "Inner / Top" | "Layering / Outer" | "Bottom" | "Footwear & Accent";
+}
+
+export interface OutfitPieceSlot {
+  readonly pieceId: string;
+  readonly label: string;
+  readonly layer: OutfitLayer;
+  readonly colorHex: string | null;
+}
+
+export interface SavedOutfit {
+  readonly id: string;
+  readonly paletteId: number;
+  readonly slots: readonly {
+    readonly pieceId: string;
+    readonly label: string;
+    readonly layer: OutfitLayer;
+    readonly colorHex: string;
+  }[];
+  readonly createdAt: number;
+}

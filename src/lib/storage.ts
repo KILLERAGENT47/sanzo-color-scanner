@@ -2,6 +2,7 @@ import { getColorByHex, getPaletteById } from "./palette-index";
 import type {
   AppMode,
   RecentScanEntry,
+  SavedOutfit,
   SlotAssignment,
   WardrobeItem,
 } from "./types";
@@ -11,10 +12,12 @@ const FAVORITES_KEY = "sanzo_favorites_v1";
 const RECENTS_KEY = "sanzo_recent_scans_v1";
 const SLOTS_KEY = "sanzo_slot_assignments_v1";
 const WARDROBE_KEY = "sanzo_wardrobe_v1";
+const OUTFITS_KEY = "sanzo_saved_outfits_v1";
 
 const MAX_RECENTS = 12;
 const MAX_SLOT_RECORDS = 50;
 const MAX_WARDROBE_ITEMS = 200;
+const MAX_SAVED_OUTFITS = 100;
 
 function readStorage<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -187,5 +190,65 @@ export function removeWardrobeItem(
 ): WardrobeItem[] {
   const next = current.filter((item) => item.id !== id);
   writeStorage(WARDROBE_KEY, next);
+  return next;
+}
+
+export function loadSavedOutfits(): SavedOutfit[] {
+  const saved = readStorage<unknown>(OUTFITS_KEY, []);
+  if (!Array.isArray(saved)) return [];
+  return saved
+    .filter((entry): entry is SavedOutfit => {
+      if (!entry || typeof entry !== "object") return false;
+      const e = entry as Partial<SavedOutfit>;
+      return (
+        typeof e.id === "string" &&
+        typeof e.paletteId === "number" &&
+        Boolean(getPaletteById(e.paletteId)) &&
+        Array.isArray(e.slots) &&
+        e.slots.length >= 2 &&
+        e.slots.every(
+          (s) =>
+            typeof s.pieceId === "string" &&
+            typeof s.label === "string" &&
+            typeof s.colorHex === "string" &&
+            Boolean(getColorByHex(s.colorHex))
+        ) &&
+        typeof e.createdAt === "number"
+      );
+    })
+    .slice(0, MAX_SAVED_OUTFITS);
+}
+
+export function saveOutfit(
+  current: readonly SavedOutfit[],
+  outfit: Omit<SavedOutfit, "id" | "createdAt">,
+  createdAt = Date.now()
+): SavedOutfit[] {
+  if (!getPaletteById(outfit.paletteId) || outfit.slots.length < 2) {
+    return [...current];
+  }
+  const allValid = outfit.slots.every((s) => Boolean(getColorByHex(s.colorHex)));
+  if (!allValid) return [...current];
+
+  const entry: SavedOutfit = {
+    id: `${createdAt}-${Math.random().toString(36).slice(2, 7)}`,
+    paletteId: outfit.paletteId,
+    slots: outfit.slots.map((s) => ({
+      ...s,
+      colorHex: s.colorHex.toLowerCase(),
+    })),
+    createdAt,
+  };
+  const next = [entry, ...current].slice(0, MAX_SAVED_OUTFITS);
+  writeStorage(OUTFITS_KEY, next);
+  return next;
+}
+
+export function removeSavedOutfit(
+  current: readonly SavedOutfit[],
+  id: string
+): SavedOutfit[] {
+  const next = current.filter((item) => item.id !== id);
+  writeStorage(OUTFITS_KEY, next);
   return next;
 }

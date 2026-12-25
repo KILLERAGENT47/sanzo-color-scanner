@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
-import { searchColors } from "@/lib/palette-index";
+import { searchSanzoColorsSmart } from "@/lib/color-aliases";
 import type { SanzoColor } from "@/lib/types";
 
 interface ManualSearchSheetProps {
@@ -17,7 +17,7 @@ export function ManualSearchSheet({
   onSelectColor,
 }: ManualSearchSheetProps) {
   const [query, setQuery] = useState("");
-  const results = useMemo(() => searchColors(query), [query]);
+  const results = useMemo(() => searchSanzoColorsSmart(query), [query]);
 
   if (!open) return null;
 
