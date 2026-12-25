@@ -6,8 +6,12 @@ import {
   ArrowUpRight,
   Bookmark,
   Check,
+  Copy,
+  Download,
   ImagePlus,
+  Pipette,
   Trash2,
+  Undo2,
 } from "lucide-react";
 import {
   OutfitSilhouetteRow,
@@ -22,10 +26,24 @@ import {
   type ComboRecommendation,
   type PinnedGarment,
 } from "@/lib/combo-chooser";
+import { exportOutfitCardPng } from "@/lib/export-card";
 import { hapticTap } from "@/lib/haptics";
-import { sampleRepresentativeColor } from "@/lib/image-processing";
-import { getCategoryById, OUTFIT_CATEGORIES } from "@/lib/outfits";
-import type { OutfitPieceSlot, SavedOutfit } from "@/lib/types";
+import {
+  computeWhiteBalanceGains,
+  sampleRepresentativeColor,
+} from "@/lib/image-processing";
+import {
+  formatOutfitSummaryText,
+  getCategoryById,
+  OUTFIT_CATEGORIES,
+  sortPiecesByWearingOrder,
+} from "@/lib/outfits";
+import type {
+  OutfitPieceSlot,
+  SanzoColor,
+  SavedOutfit,
+  WhiteBalanceGains,
+} from "@/lib/types";
 
 interface ComboChooserViewProps {
   imageSrc: string;
@@ -38,6 +56,30 @@ interface ComboChooserViewProps {
 
 function clamp01(v: number): number {
   return Math.max(0.02, Math.min(0.98, v));
+}
+
+/**
+ * Computes tiny display offsets so two pins tapped very close together
+ * remain visually distinct and independently tappable.
+ */
+function computePinDisplayOffsets(
+  pins: readonly PinnedGarment[]
+): Record<string, { dx: number; dy: number }> {
+  const offsets: Record<string, { dx: number; dy: number }> = {};
+  for (let i = 0; i < pins.length; i++) {
+    let dx = 0;
+    let dy = 0;
+    for (let j = 0; j < i; j++) {
+      const dist = Math.hypot(pins[i].x - pins[j].x, pins[i].y - pins[j].y);
+      if (dist < 0.075) {
+        const angle = ((i - j) * Math.PI) / 3;
+        dx += Math.cos(angle) * 20;
+        dy += Math.sin(angle) * 20;
+      }
+    }
+    offsets[pins[i].id] = { dx, dy };
+  }
+  return offsets;
 }
 
 export function ComboChooserView({
@@ -57,6 +99,7 @@ export function ComboChooserView({
   } | null>(null);
   const nextPinNumRef = useRef(1);
   const draggingPinIdRef = useRef<string | null>(null);
+  const prevImageSrcRef = useRef<string>(imageSrc);
 
   const [imgReady, setImgReady] = useState(false);
   const [imgBox, setImgBox] = useState<{
@@ -69,7 +112,17 @@ export function ComboChooserView({
   const [selectedPinId, setSelectedPinId] = useState<string | null>(null);
   const [activeComboId, setActiveComboId] = useState<string | null>(null);
   const [savedComboId, setSavedComboId] = useState<string | null>(null);
+  const [copiedComboId, setCopiedComboId] = useState<string | null>(null);
   const [pinLimitNotice, setPinLimitNotice] = useState<string | null>(null);
+  const [wbPicking, setWbPicking] = useState(false);
+  const [wbGains, setWbGains] = useState<WhiteBalanceGains | null>(null);
+  const [draggingInfo, setDraggingInfo] = useState<{
+    pinId: string;
+    left: number;
+    top: number;
+    hex: string;
+    name: string;
+  } | null>(null);
 
   const updateImgBox = useCallback(() => {
     const img = imgRef.current;
@@ -87,8 +140,6 @@ export function ComboChooserView({
       });
     }
   }, []);
-
-  const prevImageSrcRef = useRef<string>(imageSrc);
 
   const handleImageLoad = useCallback(() => {
     const img = imgRef.current;
@@ -126,6 +177,8 @@ export function ComboChooserView({
     setSelectedPinId(null);
     setActiveComboId(null);
     setPinLimitNotice(null);
+    setWbGains(null);
+    setWbPicking(false);
     setImgReady(false);
     nextPinNumRef.current = 1;
     imgDataRef.current = null;
@@ -138,24 +191,51 @@ export function ComboChooserView({
     return () => window.removeEventListener("resize", updateImgBox);
   }, [imgReady, updateImgBox]);
 
-  const sampleAtNormalizedPoint = useCallback((nx: number, ny: number) => {
-    const buf = imgDataRef.current;
-    if (!buf) return null;
-    const boxSize = 0.045;
-    const sampled = sampleRepresentativeColor(buf, {
-      x: Math.max(0, Math.min(1 - boxSize, nx - boxSize / 2)),
-      y: Math.max(0, Math.min(1 - boxSize, ny - boxSize / 2)),
-      width: boxSize,
-      height: boxSize,
-    });
-    const best = findClosestColors(sampled.rgb, 1)[0];
-    if (!best) return null;
-    return {
-      sampledHex: sampled.hex.toLowerCase(),
-      color: best.color,
-      deltaE: best.deltaE,
-    };
-  }, []);
+  const sampleAtNormalizedPoint = useCallback(
+    (nx: number, ny: number, gains: WhiteBalanceGains | null = wbGains) => {
+      const buf = imgDataRef.current;
+      if (!buf) return null;
+      const boxSize = 0.045;
+      const sampled = sampleRepresentativeColor(
+        buf,
+        {
+          x: Math.max(0, Math.min(1 - boxSize, nx - boxSize / 2)),
+          y: Math.max(0, Math.min(1 - boxSize, ny - boxSize / 2)),
+          width: boxSize,
+          height: boxSize,
+        },
+        gains
+      );
+      const best = findClosestColors(sampled.rgb, 1)[0];
+      if (!best) return null;
+      return {
+        rgb: sampled.rgb,
+        sampledHex: sampled.hex.toLowerCase(),
+        color: best.color,
+        deltaE: best.deltaE,
+      };
+    },
+    [wbGains]
+  );
+
+  // Re-sample all existing pins cleanly whenever white balance gains change
+  const resampleAllPins = useCallback(
+    (nextGains: WhiteBalanceGains | null) => {
+      setPins((prev) =>
+        prev.map((pin) => {
+          const sample = sampleAtNormalizedPoint(pin.x, pin.y, nextGains);
+          if (!sample) return pin;
+          return {
+            ...pin,
+            sampledHex: sample.sampledHex,
+            color: sample.color,
+            deltaE: sample.deltaE,
+          };
+        })
+      );
+    },
+    [sampleAtNormalizedPoint]
+  );
 
   const combos = useMemo(() => findCombosFromPins(pins, 12), [pins]);
 
@@ -173,6 +253,8 @@ export function ComboChooserView({
     () => pins.find((p) => p.id === selectedPinId) ?? pins[pins.length - 1] ?? null,
     [pins, selectedPinId]
   );
+
+  const pinOffsets = useMemo(() => computePinDisplayOffsets(pins), [pins]);
 
   const clientToNormalized = (clientX: number, clientY: number) => {
     const img = imgRef.current;
@@ -196,11 +278,23 @@ export function ComboChooserView({
   const handleStageClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (draggingPinIdRef.current) return;
     if (!imgReady || !imgDataRef.current) return;
-    // Ignore clicks on existing pins
     if ((e.target as HTMLElement).closest("[data-combo-pin]")) return;
 
     const pt = clientToNormalized(e.clientX, e.clientY);
     if (!pt) return;
+
+    // White balance reference patch tap mode
+    if (wbPicking) {
+      const raw = sampleAtNormalizedPoint(pt.x, pt.y, null);
+      if (raw) {
+        const nextGains = computeWhiteBalanceGains(raw.rgb);
+        setWbGains(nextGains);
+        setWbPicking(false);
+        resampleAllPins(nextGains);
+        void hapticTap("light");
+      }
+      return;
+    }
 
     if (pins.length >= MAX_COMBO_PINS) {
       setPinLimitNotice(`Max ${MAX_COMBO_PINS} items per photo. Remove one to add another.`);
@@ -241,6 +335,16 @@ export function ComboChooserView({
     e.stopPropagation();
     draggingPinIdRef.current = pinId;
     setSelectedPinId(pinId);
+    const pin = pins.find((p) => p.id === pinId);
+    if (pin && imgBox) {
+      setDraggingInfo({
+        pinId,
+        left: imgBox.left + pin.x * imgBox.width,
+        top: imgBox.top + pin.y * imgBox.height,
+        hex: pin.sampledHex,
+        name: pin.color.name,
+      });
+    }
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
@@ -253,6 +357,15 @@ export function ComboChooserView({
     if (!pt) return;
     const sample = sampleAtNormalizedPoint(pt.x, pt.y);
     if (!sample) return;
+    if (imgBox) {
+      setDraggingInfo({
+        pinId,
+        left: imgBox.left + pt.x * imgBox.width,
+        top: imgBox.top + pt.y * imgBox.height,
+        hex: sample.sampledHex,
+        name: sample.color.name,
+      });
+    }
     setPins((prev) =>
       prev.map((p) =>
         p.id === pinId
@@ -272,6 +385,7 @@ export function ComboChooserView({
   const handlePinPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (draggingPinIdRef.current) {
       e.currentTarget.releasePointerCapture(e.pointerId);
+      setDraggingInfo(null);
       window.setTimeout(() => {
         draggingPinIdRef.current = null;
       }, 0);
@@ -292,6 +406,18 @@ export function ComboChooserView({
       if (selectedPinId === pinId) {
         setSelectedPinId(next[next.length - 1]?.id ?? null);
       }
+      return next;
+    });
+    setActiveComboId(null);
+  };
+
+  const undoLastPin = () => {
+    if (pins.length === 0) return;
+    void hapticTap("light");
+    setPinLimitNotice(null);
+    setPins((prev) => {
+      const next = prev.slice(0, -1);
+      setSelectedPinId(next[next.length - 1]?.id ?? null);
       return next;
     });
     setActiveComboId(null);
@@ -326,18 +452,49 @@ export function ComboChooserView({
     }, 1800);
   };
 
-  const handleOpenInBuilder = (combo: ComboRecommendation) => {
+  const handleOpenInBuilder = (
+    combo: ComboRecommendation,
+    includeMissing?: { pieceId: string; color: SanzoColor }
+  ) => {
     void hapticTap("light");
-    const slots: OutfitPieceSlot[] = combo.pins.map((pin) => {
-      const cat = getCategoryById(pin.pieceId);
-      return {
-        pieceId: pin.pieceId,
-        label: cat?.label ?? pin.pieceId,
-        layer: cat?.layer ?? 1,
-        colorHex: pin.color.hex,
-      };
-    });
-    onOpenInOutfitBuilder(slots);
+    const colorMap = new Map<string, string>();
+    const ids: string[] = [];
+    for (const pin of combo.pins) {
+      ids.push(pin.pieceId);
+      colorMap.set(pin.pieceId, pin.color.hex);
+    }
+    if (includeMissing && !colorMap.has(includeMissing.pieceId)) {
+      ids.push(includeMissing.pieceId);
+      colorMap.set(includeMissing.pieceId, includeMissing.color.hex);
+    }
+    const ordered: OutfitPieceSlot[] = sortPiecesByWearingOrder(ids).map(
+      (slot) => ({
+        ...slot,
+        colorHex: colorMap.get(slot.pieceId) ?? null,
+      })
+    );
+    onOpenInOutfitBuilder(ordered);
+  };
+
+  const handleCopyCombo = async (combo: ComboRecommendation) => {
+    void hapticTap("light");
+    const text = formatOutfitSummaryText(
+      combo.palette.id,
+      combo.pins.map((p) => ({
+        label: getCategoryById(p.pieceId)?.label ?? p.pieceId,
+        colorName: p.color.name,
+        colorHex: p.color.hex,
+      }))
+    );
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Ignore clipboard failures on restricted webviews
+    }
+    setCopiedComboId(combo.id);
+    window.setTimeout(() => {
+      setCopiedComboId((prev) => (prev === combo.id ? null : prev));
+    }, 1600);
   };
 
   return (
@@ -355,13 +512,23 @@ export function ComboChooserView({
           Combo Chooser
         </span>
         {pins.length > 0 ? (
-          <button
-            type="button"
-            onClick={clearAllPins}
-            className="text-xs font-medium text-[var(--ink-secondary)] underline underline-offset-4"
-          >
-            Clear
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={undoLastPin}
+              aria-label="Undo last pin"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] hover:bg-[var(--paper-deep)]"
+            >
+              <Undo2 className="h-3.5 w-3.5" strokeWidth={1.8} />
+            </button>
+            <button
+              type="button"
+              onClick={clearAllPins}
+              className="text-xs font-medium text-[var(--ink-secondary)] underline underline-offset-4"
+            >
+              Clear
+            </button>
+          </div>
         ) : (
           <button
             type="button"
@@ -392,20 +559,77 @@ export function ComboChooserView({
             className="max-h-full max-w-full select-none object-contain"
           />
 
-          {/* Hint badge before 2 pins */}
-          {imgReady && pins.length < 2 && (
+          {/* White Balance Toggle pill on top-right of photo */}
+          {imgReady && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (wbGains && !wbPicking) {
+                  setWbGains(null);
+                  resampleAllPins(null);
+                  void hapticTap("light");
+                } else {
+                  setWbPicking((prev) => !prev);
+                  void hapticTap("light");
+                }
+              }}
+              aria-pressed={wbPicking || Boolean(wbGains)}
+              className={`absolute right-3 top-3 z-30 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-colors ${
+                wbPicking
+                  ? "bg-[#f6f4ef] text-[#181816]"
+                  : wbGains
+                    ? "bg-[#2c5e41] text-white"
+                    : "bg-black/60 text-white/90 hover:bg-black/80"
+              }`}
+            >
+              <Pipette className="h-3 w-3" strokeWidth={1.8} />
+              {wbPicking ? "Tap white" : wbGains ? "WB on · Reset" : "WB"}
+            </button>
+          )}
+
+          {/* Hint badge before 2 pins or while picking WB */}
+          {imgReady && (wbPicking || pins.length < 2) && (
             <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 px-3.5 py-1.5 text-xs font-medium text-white/95 backdrop-blur-sm">
-              {pins.length === 0
-                ? "Tap each garment to drop pins (1, 2, 3...)"
-                : "Tap at least 1 more garment"}
+              {wbPicking
+                ? "Tap a white tag or plain paper to balance light"
+                : pins.length === 0
+                  ? "Tap each garment to drop pins (1, 2, 3...)"
+                  : "Tap at least 1 more garment"}
+            </div>
+          )}
+
+          {/* Floating Magnifier Loupe above finger while dragging a pin */}
+          {draggingInfo && (
+            <div
+              className="pointer-events-none absolute z-30 flex items-center gap-2 rounded-full bg-black/85 py-1 pl-1 pr-3 text-white shadow-xl backdrop-blur-md"
+              style={{
+                left: Math.max(76, Math.min(310, draggingInfo.left)),
+                top: Math.max(28, draggingInfo.top - 58),
+                transform: "translate(-50%, -50%)",
+              }}
+            >
+              <span
+                className="h-7 w-7 rounded-full border-2 border-white"
+                style={{ backgroundColor: draggingInfo.hex }}
+              />
+              <div className="text-left leading-tight">
+                <div className="max-w-28 truncate text-[11px] font-medium">
+                  {draggingInfo.name}
+                </div>
+                <div className="tabular text-[10px] text-white/75">
+                  {draggingInfo.hex.toUpperCase()}
+                </div>
+              </div>
             </div>
           )}
 
           {/* Numbered Zoom-Independent Pins positioned over actual image bounds */}
           {imgBox &&
             pins.map((pin) => {
-              const left = imgBox.left + pin.x * imgBox.width;
-              const top = imgBox.top + pin.y * imgBox.height;
+              const offset = pinOffsets[pin.id] ?? { dx: 0, dy: 0 };
+              const left = imgBox.left + pin.x * imgBox.width + offset.dx;
+              const top = imgBox.top + pin.y * imgBox.height + offset.dy;
               const isSelected = selectedPin?.id === pin.id;
               const inActiveCombo = !activePinIds || activePinIds.has(pin.id);
               const textInk = getReadableTextColor(pin.color.hex);
@@ -581,6 +805,7 @@ export function ComboChooserView({
                 {combos.map((combo) => {
                   const isActive = activeCombo?.id === combo.id;
                   const isSaved = savedComboId === combo.id;
+                  const isCopied = copiedComboId === combo.id;
 
                   const silhouetteItems: SilhouetteItem[] = combo.pins.map((pin) => {
                     const cat = getCategoryById(pin.pieceId);
@@ -621,20 +846,74 @@ export function ComboChooserView({
                             No. {combo.palette.id}
                           </span>
                         </div>
-                        <span className="tabular text-[11px] font-medium text-[var(--ink-muted)]">
-                          {combo.isExactMatch ? "Exact match" : "Closest fit"} ·{" "}
-                          {combo.palette.size} col
-                        </span>
+                        <div className="flex items-center gap-1">
+                          <span className="tabular mr-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
+                            {combo.isExactMatch ? "Exact" : "Closest"} ·{" "}
+                            {combo.palette.size}c
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleCopyCombo(combo);
+                            }}
+                            aria-label={`Copy Combo ${combo.rank} summary`}
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--paper)] text-[var(--ink-secondary)] hover:bg-[var(--paper-deep)]"
+                          >
+                            {isCopied ? (
+                              <Check className="h-3.5 w-3.5 text-[#2c5e41]" strokeWidth={2.1} />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" strokeWidth={1.6} />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void hapticTap("light");
+                              void exportOutfitCardPng({
+                                paletteId: combo.palette.id,
+                                items: silhouetteItems.map((i) => ({
+                                  label: i.label,
+                                  colorName: i.color.name,
+                                  colorHex: i.color.hex,
+                                })),
+                                suggested: combo.suggestedMissingPiece
+                                  ? {
+                                      label: combo.suggestedMissingPiece.label,
+                                      colorName:
+                                        combo.suggestedMissingPiece.color.name,
+                                      colorHex:
+                                        combo.suggestedMissingPiece.color.hex,
+                                    }
+                                  : null,
+                              });
+                            }}
+                            aria-label={`Export Combo ${combo.rank} as PNG`}
+                            className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--paper)] text-[var(--ink-secondary)] hover:bg-[var(--paper-deep)]"
+                          >
+                            <Download className="h-3.5 w-3.5" strokeWidth={1.6} />
+                          </button>
+                        </div>
                       </div>
 
                       <OutfitSilhouetteRow
                         items={silhouetteItems}
                         suggestedItem={suggestedItem}
+                        onSuggestedClick={
+                          combo.suggestedMissingPiece
+                            ? () =>
+                                handleOpenInBuilder(combo, {
+                                  pieceId: combo.suggestedMissingPiece!.pieceId,
+                                  color: combo.suggestedMissingPiece!.color,
+                                })
+                            : undefined
+                        }
                       />
 
                       {combo.suggestedMissingPiece && (
                         <p className="rounded-[10px] bg-[var(--paper)] px-3 py-2 text-[11px] leading-snug text-[var(--ink-secondary)]">
-                          Complete Plate No. {combo.palette.id} by adding{" "}
+                          Tap <span className="font-semibold text-[var(--ink)]">+ Add</span> above to complete Plate No. {combo.palette.id} with{" "}
                           <span className="font-semibold text-[var(--ink)]">
                             {combo.suggestedMissingPiece.color.name}{" "}
                             {combo.suggestedMissingPiece.label}

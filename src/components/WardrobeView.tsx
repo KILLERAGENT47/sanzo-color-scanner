@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, Shirt, Trash2 } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Download, Plus, Shirt, Sparkles, Trash2, Upload } from "lucide-react";
 import { BottomNav, type NavTab } from "@/components/BottomNav";
 import { ManualSearchSheet } from "@/components/ManualSearchSheet";
 import { hapticTap } from "@/lib/haptics";
 import { MODE_CONFIG } from "@/lib/modes";
+import { findWardrobeGapSuggestions } from "@/lib/outfits";
 import { getColorByHex } from "@/lib/palette-index";
-import type { SanzoColor, WardrobeItem } from "@/lib/types";
+import { exportBackupJson, importBackupJson } from "@/lib/storage";
+import type { SavedOutfit, SanzoColor, WardrobeItem } from "@/lib/types";
 
 interface WardrobeViewProps {
   items: readonly WardrobeItem[];
@@ -15,6 +17,11 @@ interface WardrobeViewProps {
   onAddItem: (input: { label: string; colorHex: string; tag?: string }) => void;
   onRemoveItem: (id: string) => void;
   onExploreColor: (color: SanzoColor, tag?: string) => void;
+  onRestoreBackup: (data: {
+    favorites: number[];
+    wardrobe: WardrobeItem[];
+    outfits: SavedOutfit[];
+  }) => void;
   onSwitchTab: (tab: NavTab) => void;
 }
 
@@ -26,13 +33,28 @@ export function WardrobeView({
   onAddItem,
   onRemoveItem,
   onExploreColor,
+  onRestoreBackup,
   onSwitchTab,
 }: WardrobeViewProps) {
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const [label, setLabel] = useState("");
   const [tag, setTag] = useState<string>("Top");
   const [selectedColor, setSelectedColor] = useState<SanzoColor | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(items.length === 0);
+  const [backupNotice, setBackupNotice] = useState<{
+    kind: "ok" | "err";
+    text: string;
+  } | null>(null);
+
+  const ownedHexes = useMemo(
+    () => new Set(items.map((item) => item.colorHex.toLowerCase())),
+    [items]
+  );
+  const gap = useMemo(
+    () => findWardrobeGapSuggestions(ownedHexes, 3),
+    [ownedHexes]
+  );
 
   const canSave = label.trim().length > 0 && selectedColor !== null;
 
@@ -50,22 +72,80 @@ export function WardrobeView({
     setFormOpen(false);
   };
 
+  const handleExportBackup = () => {
+    void hapticTap("light");
+    const json = exportBackupJson();
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `sanzo-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    setBackupNotice({
+      kind: "ok",
+      text: "Backup downloaded (Saved plates, outfits & Closet).",
+    });
+  };
+
+  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = importBackupJson(String(reader.result ?? ""));
+      if (!res.ok) {
+        setBackupNotice({
+          kind: "err",
+          text: res.error ?? "Could not restore backup file.",
+        });
+        return;
+      }
+      onRestoreBackup({
+        favorites: res.favorites ?? [],
+        wardrobe: res.wardrobe ?? [],
+        outfits: res.outfits ?? [],
+      });
+      void hapticTap("medium");
+      setBackupNotice({
+        kind: "ok",
+        text: `Restored ${res.wardrobe?.length ?? 0} closet items, ${res.outfits?.length ?? 0} outfits & ${res.favorites?.length ?? 0} saved plates.`,
+      });
+    };
+    reader.onerror = () => {
+      setBackupNotice({ kind: "err", text: "Could not read that file." });
+    };
+    reader.readAsText(file);
+  };
+
   return (
     <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
+      <input
+        ref={fileRef}
+        type="file"
+        accept="application/json,.json"
+        onChange={handleImportFile}
+        className="hidden"
+        aria-hidden="true"
+      />
+
       <header className="safe-top sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--paper)]/95 px-4 pb-3 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-baseline justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <h1 className="font-display text-[28px] leading-none text-[var(--ink)]">
               Wardrobe
             </h1>
-            <p className="mt-1 text-xs text-[var(--ink-muted)]">
-              Text-only clothing list · highlights palettes you own
+            <p className="mt-1 truncate text-xs text-[var(--ink-muted)]">
+              Text-only list · tags owned palettes
             </p>
           </div>
           <button
             type="button"
             onClick={() => setFormOpen((v) => !v)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--ink)] px-3.5 text-xs font-medium text-[#f6f4ef] hover:opacity-90"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--ink)] px-3.5 text-xs font-medium text-[#f6f4ef] hover:opacity-90"
           >
             <Plus className="h-3.5 w-3.5" strokeWidth={2} />
             {formOpen ? "Close" : "Add item"}
@@ -166,6 +246,60 @@ export function WardrobeView({
           </form>
         )}
 
+        {/* Closet Gap Finder ("What to add next") */}
+        {items.length > 0 && gap.suggestions.length > 0 && (
+          <section
+            aria-label="Closet gap finder"
+            className="card-surface space-y-3 rounded-[18px] p-4"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-[var(--ink)]" strokeWidth={1.7} />
+                <h2 className="text-sm font-semibold text-[var(--ink)]">
+                  What to add next
+                </h2>
+              </div>
+              <span className="tabular text-[11px] text-[var(--ink-muted)]">
+                {gap.fullyOwnedCount} complete · {gap.partialOwnedCount} partial
+              </span>
+            </div>
+            <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+              Adding any of these authentic Sanzo colours unlocks the most new
+              combinations with clothes you already own.
+            </p>
+            <div className="flex flex-col gap-2">
+              {gap.suggestions.map((entry) => (
+                <button
+                  key={entry.color.hex}
+                  type="button"
+                  onClick={() => onExploreColor(entry.color)}
+                  className="flex items-center justify-between gap-3 rounded-[12px] bg-[var(--paper)] px-3 py-2.5 text-left transition-colors hover:bg-[var(--paper-deep)]"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className="h-8 w-8 shrink-0 rounded-[8px] border border-black/10"
+                      style={{ backgroundColor: entry.color.hex }}
+                    />
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-semibold text-[var(--ink)]">
+                        {entry.color.name}
+                      </div>
+                      <div className="tabular text-[11px] text-[var(--ink-muted)]">
+                        {entry.color.hex.toUpperCase()}
+                      </div>
+                    </div>
+                  </div>
+                  <span className="tabular shrink-0 rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--ink)] shadow-[var(--shadow-card)]">
+                    {entry.completesCount > 0
+                      ? `+${entry.completesCount} complete`
+                      : `${entry.pairsWithCount} palettes`}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
         {items.length === 0 ? (
           <div className="card-surface rounded-[18px] p-8 text-center">
             <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[var(--paper)] text-[var(--ink-secondary)]">
@@ -223,6 +357,46 @@ export function WardrobeView({
             })}
           </section>
         )}
+
+        {/* Local JSON Backup & Restore for phone switches */}
+        <section
+          aria-label="Backup and restore"
+          className="card-surface space-y-2.5 rounded-[18px] p-4"
+        >
+          <h2 className="text-xs font-semibold text-[var(--ink-secondary)]">
+            Backup &amp; restore (on-device JSON)
+          </h2>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleExportBackup}
+              className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--paper)] text-xs font-medium text-[var(--ink)] hover:bg-[var(--paper-deep)]"
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.7} />
+              Export backup
+            </button>
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--paper)] text-xs font-medium text-[var(--ink)] hover:bg-[var(--paper-deep)]"
+            >
+              <Upload className="h-3.5 w-3.5" strokeWidth={1.7} />
+              Import backup
+            </button>
+          </div>
+          {backupNotice && (
+            <p
+              role="status"
+              className={`rounded-[10px] px-3 py-1.5 text-[11px] font-medium ${
+                backupNotice.kind === "err"
+                  ? "bg-[var(--err-bg)] text-[var(--err-ink)]"
+                  : "bg-[var(--paper)] text-[var(--ink-secondary)]"
+              }`}
+            >
+              {backupNotice.text}
+            </p>
+          )}
+        </section>
       </main>
 
       <BottomNav

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { App as CapApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
-import { Camera, Home, ImagePlus, Search, Shirt } from "lucide-react";
+import { Camera, ImagePlus, Layers, Search } from "lucide-react";
 import { BottomNav, type NavTab } from "@/components/BottomNav";
 import { BrowseView } from "@/components/BrowseView";
 import { CameraView, type CameraCaptureMode } from "@/components/CameraView";
@@ -21,7 +21,6 @@ import { getColorByHex, getPaletteById } from "@/lib/palette-index";
 import {
   addRecentScan,
   addWardrobeItem,
-  loadAppMode,
   loadFavorites,
   loadRecentScans,
   loadSavedOutfits,
@@ -29,6 +28,7 @@ import {
   loadWardrobeItems,
   removeSavedOutfit,
   removeWardrobeItem,
+  renameSavedOutfit,
   saveAppMode,
   saveOutfit,
   saveSlotAssignment,
@@ -128,7 +128,6 @@ export function SanzoApp() {
   );
 
   useEffect(() => {
-    setMode(loadAppMode());
     setFavoriteIds(loadFavorites());
     setRecents(loadRecentScans());
     setWardrobeItems(loadWardrobeItems());
@@ -192,12 +191,6 @@ export function SanzoApp() {
       handlePromise?.then((h) => h.remove()).catch(() => {});
     };
   }, []);
-
-  const handleModeChange = (next: AppMode) => {
-    void hapticTap("light");
-    setMode(next);
-    saveAppMode(next);
-  };
 
   const handleToggleFavorite = (id: number) => {
     void hapticTap("light");
@@ -310,6 +303,20 @@ export function SanzoApp() {
 
   const handleRemoveOutfit = (id: string) => {
     setSavedOutfits((prev) => removeSavedOutfit(prev, id));
+  };
+
+  const handleRenameOutfit = (id: string, name: string) => {
+    setSavedOutfits((prev) => renameSavedOutfit(prev, id, name));
+  };
+
+  const handleRestoreBackup = (data: {
+    favorites: number[];
+    wardrobe: WardrobeItem[];
+    outfits: SavedOutfit[];
+  }) => {
+    setFavoriteIds(data.favorites);
+    setWardrobeItems(data.wardrobe);
+    setSavedOutfits(data.outfits);
   };
 
   const handleSearchColorSelected = (color: SanzoColor) => {
@@ -447,45 +454,10 @@ export function SanzoApp() {
                 <h1 className="font-display text-[44px] leading-[1.02] tracking-[-0.02em] text-[var(--ink)]">
                   Scan a Colour
                 </h1>
-                <p className="mt-2 max-w-[30ch] text-sm leading-relaxed text-[var(--ink-secondary)]">
-                  {mode === "wardrobe"
-                    ? "Match any garment against 159 Sanzo Wada colours and 348 authentic palettes."
-                    : "Match walls, sofas, or wood against 159 Sanzo Wada colours and 348 palettes."}
+                <p className="mt-2 max-w-[32ch] text-sm leading-relaxed text-[var(--ink-secondary)]">
+                  Match any garment against 159 Sanzo Wada colours and 348 authentic palettes.
                 </p>
               </div>
-            </div>
-
-            <div
-              className="mt-5 inline-flex self-start rounded-full bg-[var(--paper-deep)] p-1"
-              role="group"
-              aria-label="Context mode"
-            >
-              <button
-                type="button"
-                onClick={() => handleModeChange("wardrobe")}
-                aria-pressed={mode === "wardrobe"}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                  mode === "wardrobe"
-                    ? "bg-[var(--ink)] text-[#f6f4ef]"
-                    : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-                }`}
-              >
-                <Shirt className="h-3.5 w-3.5" strokeWidth={1.6} />
-                Wardrobe
-              </button>
-              <button
-                type="button"
-                onClick={() => handleModeChange("home")}
-                aria-pressed={mode === "home"}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                  mode === "home"
-                    ? "bg-[var(--ink)] text-[#f6f4ef]"
-                    : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-                }`}
-              >
-                <Home className="h-3.5 w-3.5" strokeWidth={1.6} />
-                Home
-              </button>
             </div>
 
             {fileError && (
@@ -497,7 +469,10 @@ export function SanzoApp() {
             <div className="mt-6 flex flex-col gap-2.5">
               <button
                 type="button"
-                onClick={() => setStep("camera")}
+                onClick={() => {
+                  setCaptureMode("single");
+                  setStep("camera");
+                }}
                 className="flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[var(--ink)] px-5 text-[15px] font-medium text-[#f6f4ef] transition-transform duration-150 hover:opacity-92 active:scale-[0.98]"
               >
                 <Camera className="h-4.5 w-4.5" strokeWidth={1.8} />
@@ -505,10 +480,21 @@ export function SanzoApp() {
               </button>
               <button
                 type="button"
-                onClick={() => openGallery("single")}
+                onClick={() => {
+                  setCaptureMode("combo");
+                  setStep("camera");
+                }}
                 className="flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[var(--surface)] px-5 text-[15px] font-medium text-[var(--ink)] shadow-[var(--shadow-card)] transition-transform duration-150 hover:bg-[var(--surface-subtle)] active:scale-[0.98]"
               >
-                <ImagePlus className="h-4.5 w-4.5" strokeWidth={1.6} />
+                <Layers className="h-4.5 w-4.5" strokeWidth={1.6} />
+                Combo Chooser
+              </button>
+              <button
+                type="button"
+                onClick={() => openGallery("single")}
+                className="flex h-[46px] w-full items-center justify-center gap-2 rounded-[14px] text-sm font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--paper-deep)] hover:text-[var(--ink)]"
+              >
+                <ImagePlus className="h-4 w-4" strokeWidth={1.6} />
                 Upload from gallery
               </button>
             </div>
@@ -707,9 +693,11 @@ export function SanzoApp() {
           activePieceId={outfitActivePieceId}
           onActivePieceIdChange={setOutfitActivePieceId}
           savedOutfits={savedOutfits}
+          wardrobeItems={wardrobeItems}
           savedCount={favoriteIds.length}
           ownedHexes={ownedHexes}
           onSaveOutfit={handleSaveOutfit}
+          onRenameOutfit={handleRenameOutfit}
           onRemoveOutfit={handleRemoveOutfit}
           onStartCameraForPiece={(pieceId) => {
             setOutfitActivePieceId(pieceId);
@@ -734,6 +722,7 @@ export function SanzoApp() {
             setPairColor(null);
             setStep("size");
           }}
+          onRestoreBackup={handleRestoreBackup}
           onSwitchTab={handleTabSwitch}
         />
       )}

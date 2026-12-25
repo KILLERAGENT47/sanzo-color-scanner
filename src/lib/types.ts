@@ -109,6 +109,7 @@ export interface OutfitPieceSlot {
 export interface SavedOutfit {
   readonly id: string;
   readonly paletteId: number;
+  readonly name?: string;
   readonly slots: readonly {
     readonly pieceId: string;
     readonly label: string;

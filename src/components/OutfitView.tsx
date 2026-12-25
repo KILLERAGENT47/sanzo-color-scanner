@@ -6,7 +6,10 @@ import {
   Bookmark,
   Camera,
   Check,
+  Copy,
+  Download,
   Lock,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -25,11 +28,13 @@ import {
 import { findNearestColorWithPaletteSize } from "@/lib/color-matcher";
 import { getReadableTextColor } from "@/lib/color-space";
 import { suggestMissingPieceForPalette } from "@/lib/combo-chooser";
+import { exportOutfitCardPng } from "@/lib/export-card";
 import { hapticTap } from "@/lib/haptics";
 import {
   buildRotatedAssignments,
   canAddPieceToSelection,
   findOutfitSuggestions,
+  formatOutfitSummaryText,
   getCategoryById,
   MAX_OUTFIT_PIECES,
   OUTFIT_CATEGORIES,
@@ -45,6 +50,7 @@ import type {
   PaletteSize,
   SanzoColor,
   SavedOutfit,
+  WardrobeItem,
 } from "@/lib/types";
 
 export type OutfitSubView = "home" | "pick" | "build";
@@ -57,9 +63,11 @@ interface OutfitViewProps {
   activePieceId: string | null;
   onActivePieceIdChange: (pieceId: string | null) => void;
   savedOutfits: readonly SavedOutfit[];
+  wardrobeItems: readonly WardrobeItem[];
   savedCount: number;
   ownedHexes: ReadonlySet<string>;
   onSaveOutfit: (outfit: Omit<SavedOutfit, "id" | "createdAt">) => void;
+  onRenameOutfit: (id: string, name: string) => void;
   onRemoveOutfit: (id: string) => void;
   onStartCameraForPiece: (pieceId: string) => void;
   onSwitchTab: (tab: NavTab) => void;
@@ -75,9 +83,11 @@ export function OutfitView({
   activePieceId,
   onActivePieceIdChange,
   savedOutfits,
+  wardrobeItems,
   savedCount,
   ownedHexes,
   onSaveOutfit,
+  onRenameOutfit,
   onRemoveOutfit,
   onStartCameraForPiece,
   onSwitchTab,
@@ -89,7 +99,10 @@ export function OutfitView({
   const [sizeFilter, setSizeFilter] = useState<PaletteSize | "auto">("auto");
   const [rotations, setRotations] = useState<Record<number, number>>({});
   const [justSavedId, setJustSavedId] = useState<number | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [ruleNotice, setRuleNotice] = useState<string | null>(null);
+  const [editingOutfitId, setEditingOutfitId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState("");
 
   const colorResults = useMemo(
     () => searchSanzoColorsSmart(colorQuery).slice(0, 18),
@@ -245,6 +258,65 @@ export function OutfitView({
     }, 1800);
   };
 
+  const handleReopenSavedOutfit = (outfit: SavedOutfit) => {
+    void hapticTap("light");
+    const restored: OutfitPieceSlot[] = outfit.slots.map((s) => ({
+      pieceId: s.pieceId,
+      label: s.label,
+      layer: s.layer,
+      colorHex: s.colorHex,
+    }));
+    setSelectedPieceIds(restored.map((s) => s.pieceId));
+    onSlotsChange(restored);
+    onActivePieceIdChange(restored[0]?.pieceId ?? null);
+    setColorQuery("");
+    setSizeFilter("auto");
+    setRotations({});
+    setRuleNotice(null);
+    onSubViewChange("build");
+  };
+
+  const handleAddSuggestedPiece = (pieceId: string, color: SanzoColor) => {
+    const check = canAddPieceToSelection(
+      slots.map((s) => s.pieceId),
+      pieceId
+    );
+    if (!check.allowed) {
+      void hapticTap("medium");
+      setRuleNotice(check.reason ?? "Cannot add that piece right now.");
+      return;
+    }
+    void hapticTap("light");
+    const existingColorMap = new Map(slots.map((s) => [s.pieceId, s.colorHex]));
+    const nextIds = check.replacesId
+      ? slots.map((s) => (s.pieceId === check.replacesId ? pieceId : s.pieceId))
+      : [...slots.map((s) => s.pieceId), pieceId];
+    const ordered = sortPiecesByWearingOrder(nextIds).map((slot) => ({
+      ...slot,
+      colorHex:
+        slot.pieceId === pieceId
+          ? color.hex
+          : (existingColorMap.get(slot.pieceId) ?? null),
+    }));
+    setSelectedPieceIds(ordered.map((s) => s.pieceId));
+    onSlotsChange(ordered);
+    onActivePieceIdChange(pieceId);
+    setRotations({});
+  };
+
+  const handleCopySummary = async (key: string, text: string) => {
+    void hapticTap("light");
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Fallback ignored on restricted webviews
+    }
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey((prev) => (prev === key ? null : prev));
+    }, 1600);
+  };
+
   // --- Sub-view 1: Outfit Tab Home ---
   if (subView === "home") {
     return (
@@ -326,48 +398,157 @@ export function OutfitView({
               </div>
             ) : (
               <div className="space-y-3">
-                {savedOutfits.map((outfit) => (
-                  <article
-                    key={outfit.id}
-                    className="card-surface overflow-hidden rounded-[16px]"
-                  >
-                    <div
-                      className="grid h-20 w-full"
-                      style={{
-                        gridTemplateColumns: `repeat(${outfit.slots.length}, minmax(0, 1fr))`,
-                      }}
+                {savedOutfits.map((outfit) => {
+                  const isEditing = editingOutfitId === outfit.id;
+                  const exportItems = outfit.slots.map((s) => ({
+                    label: s.label,
+                    colorName: getColorByHex(s.colorHex)?.name ?? s.colorHex.toUpperCase(),
+                    colorHex: s.colorHex,
+                  }));
+                  const copyId = `saved-${outfit.id}`;
+                  return (
+                    <article
+                      key={outfit.id}
+                      className="card-surface overflow-hidden rounded-[16px]"
                     >
-                      {outfit.slots.map((slot) => (
-                        <span
-                          key={slot.pieceId}
-                          style={{ backgroundColor: slot.colorHex }}
-                          title={`${slot.label} (${slot.colorHex.toUpperCase()})`}
-                        />
-                      ))}
-                    </div>
-                    <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
-                      <div className="min-w-0">
-                        <div className="tabular text-xs font-semibold text-[var(--ink)]">
-                          No. {outfit.paletteId}
-                        </div>
-                        <div className="truncate text-[11px] text-[var(--ink-muted)]">
-                          {outfit.slots.map((s) => s.label).join(" · ")}
-                        </div>
-                      </div>
                       <button
                         type="button"
-                        onClick={() => {
-                          void hapticTap("light");
-                          onRemoveOutfit(outfit.id);
+                        onClick={() => handleReopenSavedOutfit(outfit)}
+                        aria-label={`Open saved outfit ${outfit.name ?? `No. ${outfit.paletteId}`} in builder`}
+                        className="grid h-20 w-full cursor-pointer transition-opacity hover:opacity-92"
+                        style={{
+                          gridTemplateColumns: `repeat(${outfit.slots.length}, minmax(0, 1fr))`,
                         }}
-                        aria-label={`Remove saved outfit No. ${outfit.paletteId}`}
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--paper)] hover:text-[var(--err-ink)]"
                       >
-                        <Trash2 className="h-4 w-4" strokeWidth={1.6} />
+                        {outfit.slots.map((slot) => (
+                          <span
+                            key={slot.pieceId}
+                            style={{ backgroundColor: slot.colorHex }}
+                            title={`${slot.label} (${slot.colorHex.toUpperCase()})`}
+                          />
+                        ))}
                       </button>
-                    </div>
-                  </article>
-                ))}
+
+                      {isEditing ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            onRenameOutfit(outfit.id, editingName);
+                            setEditingOutfitId(null);
+                          }}
+                          className="flex items-center gap-2 px-3 py-2"
+                        >
+                          <input
+                            type="text"
+                            value={editingName}
+                            onChange={(e) => setEditingName(e.target.value)}
+                            maxLength={48}
+                            autoFocus
+                            placeholder="e.g. Office Monday, Casual Fri"
+                            className="h-9 flex-1 rounded-full bg-[var(--paper)] px-3 text-xs text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ink)]/20"
+                          />
+                          <button
+                            type="submit"
+                            aria-label="Save outfit name"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--ink)] text-[#f6f4ef]"
+                          >
+                            <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingOutfitId(null)}
+                            aria-label="Cancel rename"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--paper)] text-[var(--ink-muted)]"
+                          >
+                            <X className="h-3.5 w-3.5" strokeWidth={1.8} />
+                          </button>
+                        </form>
+                      ) : (
+                        <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                          <button
+                            type="button"
+                            onClick={() => handleReopenSavedOutfit(outfit)}
+                            className="min-w-0 flex-1 text-left"
+                          >
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="truncate text-xs font-semibold text-[var(--ink)]">
+                                {outfit.name || `No. ${outfit.paletteId}`}
+                              </span>
+                              {outfit.name && (
+                                <span className="tabular shrink-0 text-[10px] text-[var(--ink-muted)]">
+                                  No. {outfit.paletteId}
+                                </span>
+                              )}
+                            </div>
+                            <div className="truncate text-[11px] text-[var(--ink-muted)]">
+                              {outfit.slots.map((s) => s.label).join(" · ")}
+                            </div>
+                          </button>
+                          <div className="flex shrink-0 items-center gap-0.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingOutfitId(outfit.id);
+                                setEditingName(outfit.name ?? "");
+                              }}
+                              aria-label={`Rename saved outfit No. ${outfit.paletteId}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--paper)] hover:text-[var(--ink)]"
+                            >
+                              <Pencil className="h-3.5 w-3.5" strokeWidth={1.6} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleCopySummary(
+                                  copyId,
+                                  formatOutfitSummaryText(
+                                    outfit.paletteId,
+                                    exportItems,
+                                    outfit.name
+                                  )
+                                )
+                              }
+                              aria-label={`Copy summary for outfit No. ${outfit.paletteId}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--paper)] hover:text-[var(--ink)]"
+                            >
+                              {copiedKey === copyId ? (
+                                <Check className="h-3.5 w-3.5 text-[#2c5e41]" strokeWidth={2.1} />
+                              ) : (
+                                <Copy className="h-3.5 w-3.5" strokeWidth={1.6} />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void hapticTap("light");
+                                void exportOutfitCardPng({
+                                  paletteId: outfit.paletteId,
+                                  name: outfit.name,
+                                  items: exportItems,
+                                });
+                              }}
+                              aria-label={`Export PNG for outfit No. ${outfit.paletteId}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--paper)] hover:text-[var(--ink)]"
+                            >
+                              <Download className="h-3.5 w-3.5" strokeWidth={1.6} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void hapticTap("light");
+                                onRemoveOutfit(outfit.id);
+                              }}
+                              aria-label={`Remove saved outfit No. ${outfit.paletteId}`}
+                              className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--paper)] hover:text-[var(--err-ink)]"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.6} />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
               </div>
             )}
           </section>
@@ -658,6 +839,39 @@ export function OutfitView({
               </div>
             )}
 
+            {wardrobeItems.length > 0 && (
+              <div className="space-y-1.5 border-t border-[var(--rule)] pt-2.5">
+                <div className="text-[11px] font-medium text-[var(--ink-muted)]">
+                  From your Closet
+                </div>
+                <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+                  {wardrobeItems.map((item) => {
+                    const color = getColorByHex(item.colorHex);
+                    if (!color) return null;
+                    const selected = activeSlot.colorHex === color.hex;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => assignColorToActivePiece(color)}
+                        className={`flex shrink-0 items-center gap-1.5 rounded-full py-1 pl-1 pr-2.5 text-[11px] font-medium transition-colors ${
+                          selected
+                            ? "bg-[var(--ink)] text-[#f6f4ef]"
+                            : "bg-[var(--paper)] text-[var(--ink)] hover:bg-[var(--paper-deep)]"
+                        }`}
+                      >
+                        <span
+                          className="h-4 w-4 rounded-full border border-black/15"
+                          style={{ backgroundColor: color.hex }}
+                        />
+                        <span className="max-w-24 truncate">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {colorResults.length === 0 ? (
               <p className="py-3 text-center text-xs text-[var(--ink-muted)]">
                 No Sanzo colours match &ldquo;{colorQuery}&rdquo;. Try a simple
@@ -692,6 +906,16 @@ export function OutfitView({
               </div>
             )}
           </section>
+        )}
+
+        {ruleNotice && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="rounded-[12px] bg-[var(--surface)] px-3.5 py-2 text-xs font-medium text-[var(--ink-secondary)] shadow-[var(--shadow-card)]"
+          >
+            {ruleNotice}
+          </p>
         )}
 
         {/* Suggested Authentic Sanzo Wada Combinations */}
@@ -792,12 +1016,19 @@ export function OutfitView({
                       }
                     : null;
 
+                const copyId = `suggest-${suggestion.palette.id}`;
+                const exportItems = silhouetteItems.map((i) => ({
+                  label: i.label,
+                  colorName: i.color.name,
+                  colorHex: i.color.hex,
+                }));
+
                 return (
                   <article
                     key={suggestion.palette.id}
                     className="card-surface overflow-hidden rounded-[18px] p-4"
                   >
-                    <div className="mb-3 flex items-baseline justify-between gap-2">
+                    <div className="mb-3 flex items-center justify-between gap-2">
                       <div className="flex items-baseline gap-2">
                         <span className="font-display tabular text-[22px] leading-none text-[var(--ink)]">
                           No. {suggestion.palette.id}
@@ -809,6 +1040,49 @@ export function OutfitView({
                             : ""}
                         </span>
                       </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleCopySummary(
+                              copyId,
+                              formatOutfitSummaryText(
+                                suggestion.palette.id,
+                                exportItems
+                              )
+                            )
+                          }
+                          aria-label={`Copy outfit No. ${suggestion.palette.id} text`}
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--paper)] text-[var(--ink-secondary)] hover:bg-[var(--paper-deep)] hover:text-[var(--ink)]"
+                        >
+                          {copiedKey === copyId ? (
+                            <Check className="h-3.5 w-3.5 text-[#2c5e41]" strokeWidth={2.1} />
+                          ) : (
+                            <Copy className="h-3.5 w-3.5" strokeWidth={1.6} />
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void hapticTap("light");
+                            void exportOutfitCardPng({
+                              paletteId: suggestion.palette.id,
+                              items: exportItems,
+                              suggested: suggestedMissingPiece
+                                ? {
+                                    label: suggestedMissingPiece.label,
+                                    colorName: suggestedMissingPiece.color.name,
+                                    colorHex: suggestedMissingPiece.color.hex,
+                                  }
+                                : null,
+                            });
+                          }}
+                          aria-label={`Export outfit No. ${suggestion.palette.id} as PNG`}
+                          className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--paper)] text-[var(--ink-secondary)] hover:bg-[var(--paper-deep)] hover:text-[var(--ink)]"
+                        >
+                          <Download className="h-3.5 w-3.5" strokeWidth={1.6} />
+                        </button>
+                      </div>
                     </div>
 
                     {/* Shaded SVG outfit silhouette strip (Quest B) */}
@@ -816,6 +1090,15 @@ export function OutfitView({
                       <OutfitSilhouetteRow
                         items={silhouetteItems}
                         suggestedItem={suggestedItem}
+                        onSuggestedClick={
+                          suggestedMissingPiece
+                            ? () =>
+                                handleAddSuggestedPiece(
+                                  suggestedMissingPiece.pieceId,
+                                  suggestedMissingPiece.color
+                                )
+                            : undefined
+                        }
                       />
                     </div>
 

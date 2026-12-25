@@ -53,10 +53,10 @@ export const OUTFIT_GROUP_HINTS: Record<OutfitCategory["group"], string> = {
   "Inner / Top": "Up to 2 compatible",
   "Layering / Outer": "Up to 2 compatible",
   Bottom: "Pick 1",
-  "Footwear & Accent": "1 shoe + belt/cap",
+  "Footwear & Accent": "1 shoe, belt & cap",
 };
 
-export const MAX_OUTFIT_PIECES = 5;
+export const MAX_OUTFIT_PIECES = 7;
 export const MAX_UPPER_LAYERS = 3;
 
 const FOOTWEAR_IDS = new Set(["shoes", "boots"]);
@@ -391,4 +391,104 @@ export function findOutfitSuggestions(
 
   scored.sort((a, b) => b.score - a.score || a.palette.id - b.palette.id);
   return options.limit ? scored.slice(0, options.limit) : scored;
+}
+
+/**
+ * Formats a concise shareable summary for clipboard copy / messaging apps.
+ */
+export function formatOutfitSummaryText(
+  paletteId: number,
+  pieces: readonly { label: string; colorName: string; colorHex: string }[],
+  name?: string
+): string {
+  const heading = name?.trim()
+    ? `${name.trim()} (Sanzo No. ${paletteId})`
+    : `Sanzo No. ${paletteId}`;
+  const body = pieces
+    .map((p) => `${p.label}: ${p.colorName} (${p.colorHex.toUpperCase()})`)
+    .join(" · ");
+  return `${heading} — ${body}`;
+}
+
+export interface WardrobeGapAnalysis {
+  readonly fullyOwnedCount: number;
+  readonly partialOwnedCount: number;
+  readonly suggestions: readonly {
+    readonly color: SanzoColor;
+    readonly completesCount: number;
+    readonly pairsWithCount: number;
+  }[];
+}
+
+/**
+ * Analyzes which authentic Sanzo palettes are already covered by the user's
+ * Closet and ranks unowned dictionary colours that unlock the most combos.
+ */
+export function findWardrobeGapSuggestions(
+  ownedHexes: ReadonlySet<string>,
+  limit = 3
+): WardrobeGapAnalysis {
+  const normalized = new Set(
+    Array.from(ownedHexes).map((h) => h.toLowerCase())
+  );
+  const palettes = getAllPalettes();
+
+  let fullyOwnedCount = 0;
+  let partialOwnedCount = 0;
+  const completesMap = new Map<string, number>();
+  const pairsMap = new Map<string, number>();
+
+  for (const palette of palettes) {
+    const missing = palette.colors.filter(
+      (c) => !normalized.has(c.hex.toLowerCase())
+    );
+    if (missing.length === 0) {
+      fullyOwnedCount++;
+    } else if (missing.length < palette.size) {
+      partialOwnedCount++;
+      if (missing.length === 1) {
+        const key = missing[0].hex.toLowerCase();
+        completesMap.set(key, (completesMap.get(key) ?? 0) + 1);
+      }
+      for (const c of missing) {
+        const key = c.hex.toLowerCase();
+        pairsMap.set(key, (pairsMap.get(key) ?? 0) + 1);
+      }
+    } else if (normalized.size === 0) {
+      for (const c of palette.colors) {
+        const key = c.hex.toLowerCase();
+        pairsMap.set(key, (pairsMap.get(key) ?? 0) + 1);
+      }
+    }
+  }
+
+  const candidateHexes = new Set([
+    ...completesMap.keys(),
+    ...pairsMap.keys(),
+  ]);
+
+  const suggestions = Array.from(candidateHexes)
+    .map((hex) => {
+      const color = getColorByHex(hex);
+      if (!color) return null;
+      return {
+        color,
+        completesCount: completesMap.get(hex) ?? 0,
+        pairsWithCount: pairsMap.get(hex) ?? 0,
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry))
+    .sort(
+      (a, b) =>
+        b.completesCount - a.completesCount ||
+        b.pairsWithCount - a.pairsWithCount ||
+        a.color.name.localeCompare(b.color.name)
+    )
+    .slice(0, limit);
+
+  return {
+    fullyOwnedCount,
+    partialOwnedCount,
+    suggestions,
+  };
 }

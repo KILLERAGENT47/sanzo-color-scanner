@@ -98,12 +98,12 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     ).toBeVisible();
   });
 
-  test("Wardrobe/Home mode switch, nearby colour fallback, and 1-4 slot tagging work", async ({
+  test("Clothing-only Scan Home, nearby colour fallback, and 1-4 slot tagging work", async ({
     page,
   }) => {
     await page.goto("./");
-    await page.getByRole("button", { name: "Home", exact: true }).click();
-    await expect(page.getByText(/Match walls, sofas, or wood/i)).toBeVisible();
+    await expect(page.getByText(/Match any garment/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Combo Chooser" })).toBeVisible();
 
     // Pick Hermosa Pink manually — it has 0 two-colour combos, so fallback appears
     await page.getByRole("button", { name: "Search dictionary colours" }).click();
@@ -112,7 +112,7 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
 
     await expect(
       page.getByRole("heading", {
-        name: "How many different colours do you want in your space?",
+        name: "How many different colours do you want in your outfit?",
       })
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /Try nearby/i })).toBeVisible();
@@ -121,7 +121,7 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     await page.getByRole("button", { name: /3 colours/i }).click();
     await page.getByRole("button", { name: "View details" }).first().click();
     await expect(page.getByText("Slot numbering (1–3)")).toBeVisible();
-    await page.getByRole("button", { name: "Wall", exact: true }).click();
+    await page.getByRole("button", { name: "Top", exact: true }).click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: /Save Combination No\./i })
@@ -313,10 +313,14 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
 
     await expect(page.locator("[data-combo-pin='1']")).toBeVisible();
     await expect(page.locator("[data-combo-pin='2']")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Undo last pin" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "WB", exact: true })).toBeVisible();
     await expect(page.getByText("Combo 1")).toBeVisible();
     await expect(page.getByRole("button", { name: "Save outfit" }).first()).toBeVisible();
 
-    // Confirm Quest B "+ Add" missing-piece suggestion renders when 2 pins match a 3-colour palette
-    await expect(page.getByText(/Complete Plate No\./i).first()).toBeVisible();
+    // Confirm Quest B "+ Add" missing-piece button hands off into Outfit Builder with the added garment
+    await expect(page.getByText(/Tap \+ Add above to complete Plate No\./i).first()).toBeVisible();
+    await page.getByRole("button", { name: /^Add .* to outfit$/i }).first().click();
+    await expect(page.getByText("Create outfit")).toBeVisible();
   });
 });

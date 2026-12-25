@@ -402,24 +402,19 @@ export function GarmentGlyph({
 export function OutfitSilhouetteRow({
   items,
   suggestedItem,
+  onSuggestedClick,
 }: {
   items: readonly SilhouetteItem[];
   suggestedItem?: SilhouetteItem | null;
+  onSuggestedClick?: () => void;
 }) {
   const all = suggestedItem ? [...items, suggestedItem] : items;
   return (
     <div className="no-scrollbar flex items-stretch gap-2 overflow-x-auto pb-0.5">
       {all.map((item) => {
         const badgeInk = getReadableTextColor(item.color.hex);
-        return (
-          <div
-            key={item.key}
-            className={`relative flex min-w-[74px] flex-1 flex-col items-center rounded-[12px] px-2 py-2.5 text-center ${
-              item.isSuggested
-                ? "border border-dashed border-[var(--ink-muted)]/45 bg-[var(--paper)]/70"
-                : "bg-[var(--paper)]"
-            }`}
-          >
+        const content = (
+          <>
             {typeof item.pinIndex === "number" && (
               <span
                 className="tabular absolute left-1.5 top-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full border border-black/15 text-[10px] font-semibold leading-none"
@@ -448,6 +443,36 @@ export function OutfitSilhouetteRow({
             <span className="w-full truncate text-[9px] leading-tight text-[var(--ink-muted)]">
               {item.color.name}
             </span>
+          </>
+        );
+
+        if (item.isSuggested && onSuggestedClick) {
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSuggestedClick();
+              }}
+              aria-label={`Add ${item.color.name} ${item.label} to outfit`}
+              className="relative flex min-w-[74px] flex-1 flex-col items-center rounded-[12px] border border-dashed border-[var(--ink-muted)]/50 bg-[var(--paper)]/75 px-2 py-2.5 text-center transition-all hover:border-[var(--ink)] hover:bg-[var(--paper-deep)]/60 active:scale-[0.97]"
+            >
+              {content}
+            </button>
+          );
+        }
+
+        return (
+          <div
+            key={item.key}
+            className={`relative flex min-w-[74px] flex-1 flex-col items-center rounded-[12px] px-2 py-2.5 text-center ${
+              item.isSuggested
+                ? "border border-dashed border-[var(--ink-muted)]/45 bg-[var(--paper)]/70"
+                : "bg-[var(--paper)]"
+            }`}
+          >
+            {content}
           </div>
         );
       })}

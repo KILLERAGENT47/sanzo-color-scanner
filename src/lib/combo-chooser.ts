@@ -1,5 +1,6 @@
 import {
   getCategoryById,
+  MAX_OUTFIT_PIECES,
   OUTFIT_CATEGORIES,
   sortPiecesByWearingOrder,
   validateOutfitSelection,
@@ -125,7 +126,7 @@ function enumerateWearableSubsets(
   pins: readonly PinnedGarment[]
 ): PinnedGarment[][] {
   const results: PinnedGarment[][] = [];
-  const maxSubsetSize = Math.min(5, pins.length);
+  const maxSubsetSize = Math.min(MAX_OUTFIT_PIECES, pins.length);
 
   function backtrack(start: number, current: PinnedGarment[]) {
     if (current.length >= 2) {

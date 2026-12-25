@@ -233,6 +233,7 @@ export function saveOutfit(
   const entry: SavedOutfit = {
     id: `${createdAt}-${Math.random().toString(36).slice(2, 7)}`,
     paletteId: outfit.paletteId,
+    ...(outfit.name?.trim() ? { name: outfit.name.trim().slice(0, 48) } : {}),
     slots: outfit.slots.map((s) => ({
       ...s,
       colorHex: s.colorHex.toLowerCase(),
@@ -244,6 +245,25 @@ export function saveOutfit(
   return next;
 }
 
+export function renameSavedOutfit(
+  current: readonly SavedOutfit[],
+  id: string,
+  rawName: string
+): SavedOutfit[] {
+  const trimmed = rawName.trim().slice(0, 48);
+  const next = current.map((item) => {
+    if (item.id !== id) return item;
+    if (!trimmed) {
+      const rest = { ...item };
+      delete (rest as { name?: string }).name;
+      return rest;
+    }
+    return { ...item, name: trimmed };
+  });
+  writeStorage(OUTFITS_KEY, next);
+  return next;
+}
+
 export function removeSavedOutfit(
   current: readonly SavedOutfit[],
   id: string
@@ -251,4 +271,118 @@ export function removeSavedOutfit(
   const next = current.filter((item) => item.id !== id);
   writeStorage(OUTFITS_KEY, next);
   return next;
+}
+
+export interface BackupPayload {
+  readonly version: 1;
+  readonly exportedAt: string;
+  readonly favorites: readonly number[];
+  readonly wardrobe: readonly WardrobeItem[];
+  readonly outfits: readonly SavedOutfit[];
+}
+
+export function exportBackupJson(): string {
+  const payload: BackupPayload = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    favorites: loadFavorites(),
+    wardrobe: loadWardrobeItems(),
+    outfits: loadSavedOutfits(),
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+/**
+ * Validates and restores a local JSON backup into localStorage.
+ * Every palette ID and colour HEX is verified against the authentic Sanzo dataset.
+ */
+export function importBackupJson(raw: string): {
+  ok: boolean;
+  error?: string;
+  favorites?: number[];
+  wardrobe?: WardrobeItem[];
+  outfits?: SavedOutfit[];
+} {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: "That file is not valid JSON." };
+  }
+  if (!parsed || typeof parsed !== "object") {
+    return { ok: false, error: "Backup file format is invalid." };
+  }
+  const obj = parsed as Partial<BackupPayload>;
+  if (
+    !Array.isArray(obj.favorites) &&
+    !Array.isArray(obj.wardrobe) &&
+    !Array.isArray(obj.outfits)
+  ) {
+    return { ok: false, error: "No Sanzo saved data found in this file." };
+  }
+
+  const nextFavorites = Array.isArray(obj.favorites)
+    ? Array.from(
+        new Set(
+          obj.favorites.filter(
+            (id): id is number =>
+              typeof id === "number" &&
+              Number.isInteger(id) &&
+              Boolean(getPaletteById(id))
+          )
+        )
+      )
+    : loadFavorites();
+
+  const nextWardrobe = Array.isArray(obj.wardrobe)
+    ? obj.wardrobe
+        .filter((entry): entry is WardrobeItem => {
+          if (!entry || typeof entry !== "object") return false;
+          const e = entry as Partial<WardrobeItem>;
+          return (
+            typeof e.id === "string" &&
+            typeof e.label === "string" &&
+            typeof e.colorHex === "string" &&
+            typeof e.colorName === "string" &&
+            typeof e.createdAt === "number" &&
+            Boolean(getColorByHex(e.colorHex))
+          );
+        })
+        .slice(0, MAX_WARDROBE_ITEMS)
+    : loadWardrobeItems();
+
+  const nextOutfits = Array.isArray(obj.outfits)
+    ? obj.outfits
+        .filter((entry): entry is SavedOutfit => {
+          if (!entry || typeof entry !== "object") return false;
+          const e = entry as Partial<SavedOutfit>;
+          return (
+            typeof e.id === "string" &&
+            typeof e.paletteId === "number" &&
+            Boolean(getPaletteById(e.paletteId)) &&
+            Array.isArray(e.slots) &&
+            e.slots.length >= 2 &&
+            e.slots.every(
+              (s) =>
+                typeof s.pieceId === "string" &&
+                typeof s.label === "string" &&
+                typeof s.colorHex === "string" &&
+                Boolean(getColorByHex(s.colorHex))
+            ) &&
+            typeof e.createdAt === "number"
+          );
+        })
+        .slice(0, MAX_SAVED_OUTFITS)
+    : loadSavedOutfits();
+
+  writeStorage(FAVORITES_KEY, nextFavorites);
+  writeStorage(WARDROBE_KEY, nextWardrobe);
+  writeStorage(OUTFITS_KEY, nextOutfits);
+
+  return {
+    ok: true,
+    favorites: nextFavorites,
+    wardrobe: nextWardrobe,
+    outfits: nextOutfits,
+  };
 }

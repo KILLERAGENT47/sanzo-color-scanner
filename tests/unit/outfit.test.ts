@@ -142,17 +142,52 @@ describe("Outfit wearing compatibility rules", () => {
     ).toBe(true);
   });
 
-  it("auto-swaps mutually exclusive bottoms and footwear even at max 5 pieces", () => {
-    const full = ["tshirt", "hoodie", "overcoat", "trousers", "shoes"];
-    expect(canAddPieceToSelection(full, "jeans")).toEqual({
+  it("auto-swaps mutually exclusive bottoms and footwear even at max 7 pieces (belt & cap both allowed)", () => {
+    const withBelt = ["tshirt", "hoodie", "overcoat", "trousers", "shoes", "belt"];
+    expect(canAddPieceToSelection(withBelt, "cap").allowed).toBe(true);
+    expect(validateOutfitSelection([...withBelt, "cap"]).valid).toBe(true);
+
+    const full7 = ["tshirt", "hoodie", "overcoat", "trousers", "shoes", "belt", "cap"];
+    expect(canAddPieceToSelection(full7, "jeans")).toEqual({
       allowed: true,
       replacesId: "trousers",
     });
-    expect(canAddPieceToSelection(full, "boots")).toEqual({
+    expect(canAddPieceToSelection(full7, "boots")).toEqual({
       allowed: true,
       replacesId: "shoes",
     });
-    expect(canAddPieceToSelection(full, "cap").allowed).toBe(false);
     expect(canAddPieceToSelection(["tshirt", "shirt"], "hoodie").allowed).toBe(false);
+  });
+
+  it("formats copy summary text, renames outfits, and computes Closet gap suggestions", async () => {
+    const { findWardrobeGapSuggestions, formatOutfitSummaryText } = await import(
+      "@/lib/outfits"
+    );
+    const { importBackupJson, renameSavedOutfit } = await import("@/lib/storage");
+
+    expect(
+      formatOutfitSummaryText(
+        137,
+        [{ label: "T-shirt", colorName: "Etruscan Red", colorHex: "#c55347" }],
+        "Office"
+      )
+    ).toBe("Office (Sanzo No. 137) — T-shirt: Etruscan Red (#C55347)");
+
+    const base: SavedOutfit[] = saveOutfit([], {
+      paletteId: 25,
+      slots: [
+        { pieceId: "tshirt", label: "T-shirt", layer: 1, colorHex: "#c55347" },
+        { pieceId: "trousers", label: "Trousers", layer: 3, colorHex: "#bce4e5" },
+      ],
+    });
+    const renamed = renameSavedOutfit(base, base[0].id, "Casual Fri");
+    expect(renamed[0].name).toBe("Casual Fri");
+
+    const gap = findWardrobeGapSuggestions(new Set(["#c55347", "#bce4e5"]), 3);
+    expect(gap.fullyOwnedCount).toBeGreaterThanOrEqual(1);
+    expect(gap.suggestions.length).toBeGreaterThan(0);
+
+    expect(importBackupJson("not-json").ok).toBe(false);
+    expect(importBackupJson("{}").ok).toBe(false);
   });
 });

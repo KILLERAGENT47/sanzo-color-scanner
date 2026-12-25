@@ -165,3 +165,146 @@ export async function exportPaletteCardPng(
     }, "image/png");
   });
 }
+
+export interface OutfitExportItem {
+  readonly label: string;
+  readonly colorName: string;
+  readonly colorHex: string;
+}
+
+/**
+ * Renders a top-to-bottom archival outfit card PNG (1080×1350) with
+ * garment labels, matched Sanzo Wada names, HEX values, and Plate No.
+ */
+export async function exportOutfitCardPng(input: {
+  paletteId: number;
+  name?: string;
+  items: readonly OutfitExportItem[];
+  suggested?: OutfitExportItem | null;
+}): Promise<boolean> {
+  if (typeof document === "undefined" || input.items.length === 0) return false;
+
+  const width = 1080;
+  const height = 1350;
+  const pad = 72;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+
+  // Warm washi paper background
+  ctx.fillStyle = "#f6f4ef";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = "#181816";
+  ctx.font = '600 32px "DM Sans", -apple-system, sans-serif';
+  ctx.fillText("Sanzo Outfit", pad, pad + 34);
+
+  ctx.fillStyle = "#78746c";
+  ctx.font = '400 26px "DM Sans", -apple-system, sans-serif';
+  const meta = `${input.items.length} pieces · Top to bottom`;
+  ctx.fillText(meta, width - pad - ctx.measureText(meta).width, pad + 32);
+
+  // Title
+  ctx.fillStyle = "#181816";
+  ctx.font = '400 84px "Instrument Serif", Georgia, serif';
+  const title = input.name?.trim() || `Plate No. ${input.paletteId}`;
+  ctx.fillText(title, pad, pad + 144);
+
+  if (input.name?.trim()) {
+    ctx.fillStyle = "#78746c";
+    ctx.font = '500 28px "DM Sans", -apple-system, sans-serif';
+    ctx.fillText(`Sanzo Combination No. ${input.paletteId}`, pad, pad + 190);
+  }
+
+  const stackTop = input.name?.trim() ? pad + 230 : pad + 200;
+  const stackBottom = input.suggested ? height - 245 : height - 125;
+  const availableH = stackBottom - stackTop;
+  const gap = 22;
+  const count = input.items.length;
+  const cardH = Math.min(185, Math.floor((availableH - gap * (count - 1)) / count));
+  const cardW = width - pad * 2;
+
+  input.items.forEach((item, idx) => {
+    const y = stackTop + idx * (cardH + gap);
+    ctx.fillStyle = item.colorHex;
+    ctx.beginPath();
+    ctx.roundRect(pad, y, cardW, cardH, 24);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(24,24,22,0.12)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const ink = getReadableTextColor(item.colorHex);
+    ctx.fillStyle = ink;
+    ctx.font = '600 38px "DM Sans", -apple-system, sans-serif';
+    ctx.fillText(`${idx + 1}. ${item.label}`, pad + 38, y + cardH / 2 - 4);
+
+    ctx.font = '400 28px "DM Sans", -apple-system, sans-serif';
+    ctx.globalAlpha = 0.85;
+    ctx.fillText(item.colorName, pad + 38, y + cardH / 2 + 38);
+
+    const hexText = item.colorHex.toUpperCase();
+    ctx.font = '500 30px "DM Sans", -apple-system, sans-serif';
+    ctx.fillText(hexText, width - pad - 38 - ctx.measureText(hexText).width, y + cardH / 2 + 10);
+    ctx.globalAlpha = 1;
+  });
+
+  if (input.suggested) {
+    const y = height - 210;
+    ctx.save();
+    ctx.setLineDash([10, 8]);
+    ctx.strokeStyle = "rgba(24,24,22,0.35)";
+    ctx.lineWidth = 3;
+    ctx.fillStyle = "#efeae0";
+    ctx.beginPath();
+    ctx.roundRect(pad, y, cardW, 96, 18);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = input.suggested.colorHex;
+    ctx.beginPath();
+    ctx.roundRect(pad + 22, y + 20, 56, 56, 12);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(24,24,22,0.2)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#181816";
+    ctx.font = '500 26px "DM Sans", -apple-system, sans-serif';
+    ctx.fillText(
+      `Complete No. ${input.paletteId}: + Add ${input.suggested.colorName} ${input.suggested.label} (${input.suggested.colorHex.toUpperCase()})`,
+      pad + 98,
+      y + 56
+    );
+  }
+
+  ctx.fillStyle = "#78746c";
+  ctx.font = '400 22px "DM Sans", -apple-system, sans-serif';
+  ctx.fillText(
+    "A Dictionary of Color Combinations · Sanzo Wada",
+    pad,
+    height - 54
+  );
+
+  return new Promise<boolean>((resolve) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        resolve(false);
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `sanzo-outfit-no-${input.paletteId}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+      resolve(true);
+    }, "image/png");
+  });
+}
