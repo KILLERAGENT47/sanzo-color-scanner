@@ -257,4 +257,66 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     await expect(hoodieBtn).toHaveAttribute("aria-pressed", "false");
     await expect(page.getByRole("status")).toContainText(/Max 3 upper-body layers/i);
   });
+
+  test("Combo Chooser: switch mode in camera, upload multi-garment photo, pin 1-2-3, see Combo 1 + silhouette", async ({
+    page,
+  }) => {
+    // Generate a 3-band flat-lay PNG using authentic Sanzo Plate No. 137 colours
+    const dataUrl = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 300;
+      canvas.height = 450;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#c55347"; // Etruscan Red (top)
+      ctx.fillRect(0, 0, 300, 150);
+      ctx.fillStyle = "#fdc57e"; // Cinnamon Buff (mid)
+      ctx.fillRect(0, 150, 300, 150);
+      ctx.fillStyle = "#648f7b"; // Pistachio Green (bottom)
+      ctx.fillRect(0, 300, 300, 150);
+      return canvas.toDataURL("image/png");
+    });
+    const pngBuffer = Buffer.from(dataUrl.split(",")[1], "base64");
+
+    await page.goto("./");
+    await page.getByRole("button", { name: "Open phone camera" }).click();
+
+    // Switch camera mode pill to Combo Chooser (works in both ready and denied/error states)
+    await page.getByRole("button", { name: "Combo Chooser" }).click();
+    await expect(page.getByRole("button", { name: "Combo Chooser" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    const fileChooserPromise = page.waitForEvent("filechooser");
+    await page
+      .getByRole("button", { name: /Upload.*Combo Chooser|Upload from gallery/i })
+      .click();
+    const fileChooser = await fileChooserPromise;
+    await fileChooser.setFiles({
+      name: "flatlay.png",
+      mimeType: "image/png",
+      buffer: pngBuffer,
+    });
+
+    await expect(page.getByText("Combo Chooser")).toBeVisible();
+    await expect(
+      page.getByText("Tap each garment to drop pins (1, 2, 3...)")
+    ).toBeVisible();
+    const img = page.getByAltText("Captured garments for combo matching");
+    await expect(img).toBeVisible();
+    const box = await img.boundingBox();
+    expect(box).not.toBeNull();
+
+    // Tap top (Etruscan Red), bottom (Pistachio Green), and wait for Combo 1 + missing piece suggestion
+    await page.mouse.click(box!.x + box!.width * 0.5, box!.y + box!.height * 0.16);
+    await page.mouse.click(box!.x + box!.width * 0.5, box!.y + box!.height * 0.84);
+
+    await expect(page.locator("[data-combo-pin='1']")).toBeVisible();
+    await expect(page.locator("[data-combo-pin='2']")).toBeVisible();
+    await expect(page.getByText("Combo 1")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save outfit" }).first()).toBeVisible();
+
+    // Confirm Quest B "+ Add" missing-piece suggestion renders when 2 pins match a 3-colour palette
+    await expect(page.getByText(/Complete Plate No\./i).first()).toBeVisible();
+  });
 });

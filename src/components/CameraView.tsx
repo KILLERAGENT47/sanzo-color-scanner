@@ -12,9 +12,13 @@ import { findClosestColors } from "@/lib/color-matcher";
 import { hapticTap } from "@/lib/haptics";
 import { sampleRepresentativeColor } from "@/lib/image-processing";
 
+export type CameraCaptureMode = "single" | "combo";
+
 interface CameraViewProps {
-  onCapture: (imageDataUrl: string) => void;
-  onUploadClick: () => void;
+  allowComboMode?: boolean;
+  initialMode?: CameraCaptureMode;
+  onCapture: (imageDataUrl: string, mode: CameraCaptureMode) => void;
+  onUploadClick: (mode: CameraCaptureMode) => void;
   onClose: () => void;
 }
 
@@ -25,6 +29,8 @@ interface LiveReading {
 }
 
 export function CameraView({
+  allowComboMode = true,
+  initialMode = "single",
   onCapture,
   onUploadClick,
   onClose,
@@ -34,6 +40,9 @@ export function CameraView({
   const streamRef = useRef<MediaStream | null>(null);
   const trackRef = useRef<MediaStreamTrack | null>(null);
 
+  const [cameraMode, setCameraMode] = useState<CameraCaptureMode>(
+    allowComboMode ? initialMode : "single"
+  );
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [errorInfo, setErrorInfo] = useState<CameraErrorInfo | null>(null);
   const [torchSupported, setTorchSupported] = useState(false);
@@ -106,7 +115,7 @@ export function CameraView({
 
   // Live throttled viewfinder HEX + closest Sanzo colour name (every 350ms)
   useEffect(() => {
-    if (status !== "ready") return;
+    if (status !== "ready" || cameraMode !== "single") return;
     const canvas =
       sampleCanvasRef.current ?? document.createElement("canvas");
     sampleCanvasRef.current = canvas;
@@ -141,7 +150,7 @@ export function CameraView({
     tick();
     const timer = window.setInterval(tick, 350);
     return () => window.clearInterval(timer);
-  }, [status]);
+  }, [status, cameraMode]);
 
   const toggleTorch = async () => {
     const track = trackRef.current;
@@ -174,7 +183,7 @@ export function CameraView({
 
     const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
     stopStream();
-    onCapture(dataUrl);
+    onCapture(dataUrl, cameraMode);
   };
 
   const handleClose = () => {
@@ -184,7 +193,7 @@ export function CameraView({
 
   const handleUpload = () => {
     stopStream();
-    onUploadClick();
+    onUploadClick(cameraMode);
   };
 
   return (
@@ -211,7 +220,9 @@ export function CameraView({
 
         {status === "ready" && (
           <span className="rounded-full bg-black/45 px-3.5 py-1.5 text-xs font-medium text-white/95">
-            Best accuracy in daylight
+            {cameraMode === "combo"
+              ? "Frame clothes together"
+              : "Best accuracy in daylight"}
           </span>
         )}
 
@@ -238,7 +249,7 @@ export function CameraView({
       </header>
 
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-5 px-6">
-        {status === "ready" && (
+        {status === "ready" && cameraMode === "single" && (
           <>
             <div
               className="pointer-events-none relative flex h-12 w-12 items-center justify-center rounded-full border-[2.5px] border-white shadow-[0_0_0_1.5px_rgba(0,0,0,0.55),0_4px_16px_rgba(0,0,0,0.35)]"
@@ -272,6 +283,18 @@ export function CameraView({
           </>
         )}
 
+        {status === "ready" && cameraMode === "combo" && (
+          <div className="pointer-events-none flex w-full max-w-xs flex-col items-center gap-4">
+            <div
+              className="h-64 w-full rounded-[24px] border-[1.5px] border-dashed border-white/65 shadow-[0_0_0_1px_rgba(0,0,0,0.2)]"
+              aria-hidden="true"
+            />
+            <span className="rounded-full bg-black/65 px-3.5 py-1.5 text-center text-xs text-white/95 backdrop-blur-md">
+              Snap shirt, pants, coat or shoes — then tap to pin 1, 2, 3...
+            </span>
+          </div>
+        )}
+
         {status === "loading" && (
           <div className="flex flex-col items-center gap-3 text-center">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10">
@@ -293,13 +316,47 @@ export function CameraView({
               {errorInfo.message}
             </p>
             <div className="mt-6 flex flex-col gap-2.5">
+              {allowComboMode && (
+                <div
+                  className="inline-flex self-start rounded-full bg-white/10 p-1"
+                  role="group"
+                  aria-label="Camera scan mode"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setCameraMode("single")}
+                    aria-pressed={cameraMode === "single"}
+                    className={`rounded-full px-3.5 py-1 text-xs font-medium transition-colors ${
+                      cameraMode === "single"
+                        ? "bg-[#f6f4ef] text-[#181816]"
+                        : "text-white/80"
+                    }`}
+                  >
+                    Single Colour
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCameraMode("combo")}
+                    aria-pressed={cameraMode === "combo"}
+                    className={`rounded-full px-3.5 py-1 text-xs font-medium transition-colors ${
+                      cameraMode === "combo"
+                        ? "bg-[#f6f4ef] text-[#181816]"
+                        : "text-white/80"
+                    }`}
+                  >
+                    Combo Chooser
+                  </button>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={handleUpload}
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-[12px] bg-[#f6f4ef] px-4 text-sm font-medium text-[#181816] transition-opacity hover:opacity-90"
               >
                 <ImagePlus className="h-4 w-4" strokeWidth={1.7} />
-                Upload from gallery
+                {cameraMode === "combo"
+                  ? "Upload photo for Combo Chooser"
+                  : "Upload from gallery"}
               </button>
               <button
                 type="button"
@@ -315,27 +372,70 @@ export function CameraView({
       </div>
 
       {status !== "error" && (
-        <footer className="safe-bottom relative z-10 flex items-center justify-between bg-gradient-to-t from-black/75 via-black/35 to-transparent px-8 pt-6">
-          <button
-            type="button"
-            onClick={handleUpload}
-            aria-label="Upload from gallery"
-            className="flex h-12 w-12 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70"
-          >
-            <ImagePlus className="h-5 w-5" strokeWidth={1.6} />
-          </button>
+        <footer className="safe-bottom relative z-10 flex flex-col items-center gap-4 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-8 pt-5">
+          {allowComboMode && (
+            <div
+              className="inline-flex rounded-full bg-black/55 p-1 backdrop-blur-md"
+              role="group"
+              aria-label="Camera scan mode"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  void hapticTap("light");
+                  setCameraMode("single");
+                }}
+                aria-pressed={cameraMode === "single"}
+                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                  cameraMode === "single"
+                    ? "bg-[#f6f4ef] text-[#181816]"
+                    : "text-white/80 hover:text-white"
+                }`}
+              >
+                Single Colour
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void hapticTap("light");
+                  setCameraMode("combo");
+                }}
+                aria-pressed={cameraMode === "combo"}
+                className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                  cameraMode === "combo"
+                    ? "bg-[#f6f4ef] text-[#181816]"
+                    : "text-white/80 hover:text-white"
+                }`}
+              >
+                Combo Chooser
+              </button>
+            </div>
+          )}
 
-          <button
-            type="button"
-            onClick={handleCapture}
-            disabled={status !== "ready"}
-            aria-label="Capture photo"
-            className="flex h-[74px] w-[74px] items-center justify-center rounded-full border-[3px] border-white p-1.5 transition-transform duration-150 active:scale-95 disabled:opacity-40"
-          >
-            <span className="h-full w-full rounded-full bg-white" />
-          </button>
+          <div className="flex w-full items-center justify-between">
+            <button
+              type="button"
+              onClick={handleUpload}
+              aria-label="Upload from gallery"
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70"
+            >
+              <ImagePlus className="h-5 w-5" strokeWidth={1.6} />
+            </button>
 
-          <div className="h-12 w-12" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={handleCapture}
+              disabled={status !== "ready"}
+              aria-label={
+                cameraMode === "combo" ? "Capture combo photo" : "Capture photo"
+              }
+              className="flex h-[74px] w-[74px] items-center justify-center rounded-full border-[3px] border-white p-1.5 transition-transform duration-150 active:scale-95 disabled:opacity-40"
+            >
+              <span className="h-full w-full rounded-full bg-white" />
+            </button>
+
+            <div className="h-12 w-12" aria-hidden="true" />
+          </div>
         </footer>
       )}
     </div>

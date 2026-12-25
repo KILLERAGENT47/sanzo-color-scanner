@@ -15,11 +15,16 @@ import {
 } from "lucide-react";
 import { BottomNav, type NavTab } from "@/components/BottomNav";
 import {
+  OutfitSilhouetteRow,
+  type SilhouetteItem,
+} from "@/components/OutfitSilhouette";
+import {
   POPULAR_COLOR_WORDS,
   searchSanzoColorsSmart,
 } from "@/lib/color-aliases";
 import { findNearestColorWithPaletteSize } from "@/lib/color-matcher";
 import { getReadableTextColor } from "@/lib/color-space";
+import { suggestMissingPieceForPalette } from "@/lib/combo-chooser";
 import { hapticTap } from "@/lib/haptics";
 import {
   buildRotatedAssignments,
@@ -759,6 +764,33 @@ export function OutfitView({
                     : buildRotatedAssignments(suggestion.palette, slots, rot);
                 const savedNow = justSavedId === suggestion.palette.id;
                 const canRotate = slots.filter((s) => !s.colorHex).length >= 2;
+                const silhouetteItems: SilhouetteItem[] = slots
+                  .map((slot) => {
+                    const c = resolved[slot.pieceId];
+                    if (!c) return null;
+                    return {
+                      key: slot.pieceId,
+                      pieceId: slot.pieceId,
+                      label: slot.label,
+                      color: c,
+                    };
+                  })
+                  .filter((item): item is SilhouetteItem => Boolean(item));
+                const { suggestedMissingPiece } = suggestMissingPieceForPalette(
+                  slots.map((s) => s.pieceId),
+                  silhouetteItems.map((i) => i.color.hex),
+                  suggestion.palette
+                );
+                const suggestedItem: SilhouetteItem | null =
+                  suggestedMissingPiece
+                    ? {
+                        key: `missing-${suggestion.palette.id}`,
+                        pieceId: suggestedMissingPiece.pieceId,
+                        label: suggestedMissingPiece.label,
+                        color: suggestedMissingPiece.color,
+                        isSuggested: true,
+                      }
+                    : null;
 
                 return (
                   <article
@@ -779,6 +811,14 @@ export function OutfitView({
                       </div>
                     </div>
 
+                    {/* Shaded SVG outfit silhouette strip (Quest B) */}
+                    <div className="mb-3">
+                      <OutfitSilhouetteRow
+                        items={silhouetteItems}
+                        suggestedItem={suggestedItem}
+                      />
+                    </div>
+
                     {/* Stacked top-to-bottom wearing preview */}
                     <div className="space-y-1.5">
                       {slots.map((slot) => {
@@ -789,7 +829,7 @@ export function OutfitView({
                         return (
                           <div
                             key={slot.pieceId}
-                            className="flex items-center justify-between rounded-[12px] px-3.5 py-3"
+                            className="flex items-center justify-between rounded-[12px] px-3.5 py-2.5"
                             style={{ backgroundColor: c.hex, color: ink }}
                           >
                             <div className="min-w-0">
@@ -810,6 +850,19 @@ export function OutfitView({
                         );
                       })}
                     </div>
+
+                    {suggestedMissingPiece && (
+                      <p className="mt-2.5 rounded-[10px] bg-[var(--paper)] px-3 py-2 text-[11px] leading-snug text-[var(--ink-secondary)]">
+                        Complete No. {suggestion.palette.id} by adding{" "}
+                        <span className="font-semibold text-[var(--ink)]">
+                          {suggestedMissingPiece.color.name}{" "}
+                          {suggestedMissingPiece.label}
+                        </span>{" "}
+                        <span className="tabular text-[var(--ink-muted)]">
+                          ({suggestedMissingPiece.color.hex.toUpperCase()})
+                        </span>
+                      </p>
+                    )}
 
                     <div className="mt-3 flex gap-2">
                       <button

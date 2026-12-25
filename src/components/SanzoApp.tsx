@@ -6,8 +6,9 @@ import { Capacitor } from "@capacitor/core";
 import { Camera, Home, ImagePlus, Search, Shirt } from "lucide-react";
 import { BottomNav, type NavTab } from "@/components/BottomNav";
 import { BrowseView } from "@/components/BrowseView";
-import { CameraView } from "@/components/CameraView";
+import { CameraView, type CameraCaptureMode } from "@/components/CameraView";
 import { ColorMatchSheet } from "@/components/ColorMatchSheet";
+import { ComboChooserView } from "@/components/ComboChooserView";
 import { ManualSearchSheet } from "@/components/ManualSearchSheet";
 import { OutfitView, type OutfitSubView } from "@/components/OutfitView";
 import { RegionSelector } from "@/components/RegionSelector";
@@ -50,6 +51,7 @@ type Step =
   | "home"
   | "camera"
   | "select"
+  | "combo"
   | "match"
   | "size"
   | "results"
@@ -85,6 +87,7 @@ export function SanzoApp() {
 
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [inputOrigin, setInputOrigin] = useState<"camera" | "gallery">("camera");
+  const [captureMode, setCaptureMode] = useState<CameraCaptureMode>("single");
   const [sampled, setSampled] = useState<SampledColorResult | null>(null);
   const [matches, setMatches] = useState<ColorMatch[]>([]);
   const [baseColor, setBaseColor] = useState<SanzoColor | null>(null);
@@ -101,6 +104,7 @@ export function SanzoApp() {
     sampled: Boolean(sampled),
     outfitSubView,
     outfitReturnPieceId,
+    inputOrigin,
   });
   stateRef.current = {
     step,
@@ -108,6 +112,7 @@ export function SanzoApp() {
     sampled: Boolean(sampled),
     outfitSubView,
     outfitReturnPieceId,
+    inputOrigin,
   };
 
   const ownedHexes = useMemo(
@@ -152,6 +157,9 @@ export function SanzoApp() {
             break;
           case "match":
             setStep("select");
+            break;
+          case "combo":
+            setStep(cur.inputOrigin === "camera" ? "camera" : "home");
             break;
           case "camera":
           case "select":
@@ -215,8 +223,9 @@ export function SanzoApp() {
     setWardrobeItems((prev) => removeWardrobeItem(prev, id));
   };
 
-  const openGallery = () => {
+  const openGallery = (nextMode: CameraCaptureMode = "single") => {
     setFileError(null);
+    setCaptureMode(nextMode);
     fileInputRef.current?.click();
   };
 
@@ -228,13 +237,16 @@ export function SanzoApp() {
       setFileError("Select an image file (JPEG, PNG, or WebP).");
       return;
     }
+    const targetMode = stateRef.current.outfitReturnPieceId
+      ? "single"
+      : captureMode;
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
         setImageSrc(reader.result);
         setInputOrigin("gallery");
         setFileError(null);
-        setStep("select");
+        setStep(targetMode === "combo" ? "combo" : "select");
       }
     };
     reader.onerror = () => {
@@ -243,10 +255,15 @@ export function SanzoApp() {
     reader.readAsDataURL(file);
   };
 
-  const handleCameraCapture = (dataUrl: string) => {
+  const handleCameraCapture = (
+    dataUrl: string,
+    modeSelected: CameraCaptureMode
+  ) => {
+    const targetMode = outfitReturnPieceId ? "single" : modeSelected;
+    setCaptureMode(targetMode);
     setImageSrc(dataUrl);
     setInputOrigin("camera");
-    setStep("select");
+    setStep(targetMode === "combo" ? "combo" : "select");
   };
 
   const handleRegionConfirm = (result: SampledColorResult) => {
@@ -488,7 +505,7 @@ export function SanzoApp() {
               </button>
               <button
                 type="button"
-                onClick={openGallery}
+                onClick={() => openGallery("single")}
                 className="flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[var(--surface)] px-5 text-[15px] font-medium text-[var(--ink)] shadow-[var(--shadow-card)] transition-transform duration-150 hover:bg-[var(--surface-subtle)] active:scale-[0.98]"
               >
                 <ImagePlus className="h-4.5 w-4.5" strokeWidth={1.6} />
@@ -560,8 +577,10 @@ export function SanzoApp() {
 
       {step === "camera" && (
         <CameraView
+          allowComboMode={!outfitReturnPieceId}
+          initialMode={captureMode}
           onCapture={handleCameraCapture}
-          onUploadClick={openGallery}
+          onUploadClick={(modeSelected) => openGallery(modeSelected)}
           onClose={() => {
             if (outfitReturnPieceId) {
               setOutfitReturnPieceId(null);
@@ -582,10 +601,33 @@ export function SanzoApp() {
             if (inputOrigin === "camera") {
               setStep("camera");
             } else {
-              openGallery();
+              openGallery("single");
             }
           }}
           onConfirm={handleRegionConfirm}
+        />
+      )}
+
+      {step === "combo" && imageSrc && (
+        <ComboChooserView
+          imageSrc={imageSrc}
+          retakeLabel={inputOrigin === "camera" ? "Camera" : "Home"}
+          onRetake={() => {
+            if (inputOrigin === "camera") {
+              setCaptureMode("combo");
+              setStep("camera");
+            } else {
+              setStep("home");
+            }
+          }}
+          onUploadReplace={() => openGallery("combo")}
+          onSaveOutfit={handleSaveOutfit}
+          onOpenInOutfitBuilder={(slots) => {
+            setOutfitSlots(slots);
+            setOutfitActivePieceId(slots[0]?.pieceId ?? null);
+            setOutfitSubView("build");
+            setStep("outfit");
+          }}
         />
       )}
 
