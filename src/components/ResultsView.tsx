@@ -26,6 +26,7 @@ interface ResultsViewProps {
   onSaveSlotAssignment: (paletteId: number, next: SlotAssignment) => void;
   onChangeSize: (size: PaletteSize) => void;
   onSwitchBaseColor: (color: SanzoColor, size: PaletteSize) => void;
+  onBuildOutfit?: (palette: Palette) => void;
   onBack: () => void;
   onScanAnother: () => void;
   onOpenSearch: () => void;
@@ -45,6 +46,7 @@ export function ResultsView({
   onSaveSlotAssignment,
   onChangeSize,
   onSwitchBaseColor,
+  onBuildOutfit,
   onBack,
   onScanAnother,
   onOpenSearch,
@@ -58,11 +60,26 @@ export function ResultsView({
     [baseColor.hex, pairColor]
   );
 
-  const palettes = filterPalettesByColorsAndSize(activeHexes, size);
-  const fallback =
-    palettes.length === 0
-      ? findNearestColorWithPaletteSize(baseColor.hex, size, pairColor?.hex)
-      : null;
+  const sizeCounts = useMemo(
+    () => ({
+      2: filterPalettesByColorsAndSize(activeHexes, 2).length,
+      3: filterPalettesByColorsAndSize(activeHexes, 3).length,
+      4: filterPalettesByColorsAndSize(activeHexes, 4).length,
+    }),
+    [activeHexes]
+  );
+
+  const palettes = useMemo(
+    () => filterPalettesByColorsAndSize(activeHexes, size),
+    [activeHexes, size]
+  );
+  const fallback = useMemo(
+    () =>
+      palettes.length === 0
+        ? findNearestColorWithPaletteSize(baseColor.hex, size, pairColor?.hex)
+        : null,
+    [palettes.length, baseColor.hex, size, pairColor?.hex]
+  );
 
   const copyHex = async (hex: string) => {
     const formatted = hex.toUpperCase();
@@ -136,7 +153,7 @@ export function ResultsView({
             >
               {SIZES.map((s) => {
                 const active = s === size;
-                const count = filterPalettesByColorsAndSize(activeHexes, s).length;
+                const count = sizeCounts[s];
                 return (
                   <button
                     key={s}
@@ -365,6 +382,7 @@ export function ResultsView({
           onToggleFavorite={onToggleFavorite}
           slotAssignment={slotAssignments[activePalette.id]}
           onSaveSlotAssignment={onSaveSlotAssignment}
+          onBuildOutfit={onBuildOutfit}
           onClose={() => setActivePalette(null)}
           primaryActionLabel="Scan another item"
           onPrimaryAction={onScanAnother}

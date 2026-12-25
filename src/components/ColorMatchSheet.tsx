@@ -15,6 +15,7 @@ interface ColorMatchSheetProps {
   sampled: SampledColorResult;
   matches: ColorMatch[];
   mode: AppMode;
+  hideTagPicker?: boolean;
   onBack: () => void;
   onConfirm: (color: SanzoColor, tag?: string) => void;
   onOpenSearch: () => void;
@@ -24,6 +25,7 @@ export function ColorMatchSheet({
   sampled,
   matches,
   mode,
+  hideTagPicker = false,
   onBack,
   onConfirm,
   onOpenSearch,
@@ -100,10 +102,10 @@ export function ColorMatchSheet({
         <section aria-label="Three closest dictionary matches">
           <div className="mb-3 flex items-baseline justify-between px-1">
             <h2 className="text-sm font-medium text-[var(--ink)]">
-              Top 3 matches (CIEDE2000)
+              3 closest colours
             </h2>
             <span className="tabular text-xs text-[var(--ink-muted)]">
-              Lower ΔE is closer
+              Lower score = closer match
             </span>
           </div>
 
@@ -155,42 +157,44 @@ export function ColorMatchSheet({
           </div>
         </section>
 
-        <section aria-label="Optional item label">
-          <div className="mb-2.5 flex items-baseline justify-between px-1">
-            <h2 className="text-xs font-medium text-[var(--ink-secondary)]">
-              Label this {config.itemNoun} (optional)
-            </h2>
-            {selectedTag && (
-              <button
-                type="button"
-                onClick={() => setSelectedTag(undefined)}
-                className="text-xs text-[var(--ink-muted)] underline underline-offset-2"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {config.tags.map((tag) => {
-              const active = selectedTag === tag;
-              return (
+        {!hideTagPicker && (
+          <section aria-label="Optional item label">
+            <div className="mb-2.5 flex items-baseline justify-between px-1">
+              <h2 className="text-xs font-medium text-[var(--ink-secondary)]">
+                Label this {config.itemNoun} (optional)
+              </h2>
+              {selectedTag && (
                 <button
-                  key={tag}
                   type="button"
-                  onClick={() => setSelectedTag(active ? undefined : tag)}
-                  aria-pressed={active}
-                  className={`rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
-                    active
-                      ? "bg-[var(--ink)] text-[#f6f4ef]"
-                      : "bg-[var(--surface)] text-[var(--ink-secondary)] shadow-[var(--shadow-card)] hover:text-[var(--ink)]"
-                  }`}
+                  onClick={() => setSelectedTag(undefined)}
+                  className="text-xs text-[var(--ink-muted)] underline underline-offset-2"
                 >
-                  {tag}
+                  Clear
                 </button>
-              );
-            })}
-          </div>
-        </section>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {config.tags.map((tag) => {
+                const active = selectedTag === tag;
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => setSelectedTag(active ? undefined : tag)}
+                    aria-pressed={active}
+                    className={`rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
+                      active
+                        ? "bg-[var(--ink)] text-[#f6f4ef]"
+                        : "bg-[var(--surface)] text-[var(--ink-secondary)] shadow-[var(--shadow-card)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {tag}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         <button
           type="button"

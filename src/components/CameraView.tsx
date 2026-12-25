@@ -106,12 +106,20 @@ export function CameraView({
   useEffect(() => {
     void startCamera();
     const handlePageHide = () => stopStream();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        stopStream();
+        onClose();
+      }
+    };
     window.addEventListener("pagehide", handlePageHide);
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
       window.removeEventListener("pagehide", handlePageHide);
+      window.removeEventListener("keydown", handleKeyDown);
       stopStream();
     };
-  }, [startCamera, stopStream]);
+  }, [startCamera, stopStream, onClose]);
 
   // Live throttled viewfinder HEX + closest Sanzo colour name (every 350ms)
   useEffect(() => {

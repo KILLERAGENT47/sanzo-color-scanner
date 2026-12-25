@@ -68,7 +68,7 @@ export function SwRegister() {
   return (
     <div
       role="status"
-      className="fixed inset-x-4 top-3 z-50 mx-auto flex max-w-sm items-center justify-between gap-2 rounded-full bg-[var(--ink)] py-2 pl-4 pr-2 text-xs text-[#f6f4ef] shadow-xl"
+      className="fixed inset-x-4 top-[max(12px,env(safe-area-inset-top))] z-50 mx-auto flex max-w-sm items-center justify-between gap-2 rounded-full bg-[var(--ink)] py-2 pl-4 pr-2 text-xs text-[#f6f4ef] shadow-xl"
     >
       <span>New version cached</span>
       <div className="flex items-center gap-1">

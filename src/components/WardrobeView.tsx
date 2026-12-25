@@ -9,11 +9,14 @@ import { MODE_CONFIG } from "@/lib/modes";
 import { findWardrobeGapSuggestions } from "@/lib/outfits";
 import { getColorByHex } from "@/lib/palette-index";
 import { exportBackupJson, importBackupJson } from "@/lib/storage";
+import { SANZO_THEMES, type ThemeId } from "@/lib/themes";
 import type { SavedOutfit, SanzoColor, WardrobeItem } from "@/lib/types";
 
 interface WardrobeViewProps {
   items: readonly WardrobeItem[];
   savedCount: number;
+  theme?: ThemeId;
+  onThemeChange?: (theme: ThemeId) => void;
   onAddItem: (input: { label: string; colorHex: string; tag?: string }) => void;
   onRemoveItem: (id: string) => void;
   onExploreColor: (color: SanzoColor, tag?: string) => void;
@@ -30,6 +33,8 @@ const GARMENT_TAGS = MODE_CONFIG.wardrobe.tags;
 export function WardrobeView({
   items,
   savedCount,
+  theme = "washi",
+  onThemeChange,
   onAddItem,
   onRemoveItem,
   onExploreColor,
@@ -355,6 +360,61 @@ export function WardrobeView({
                 </div>
               );
             })}
+          </section>
+        )}
+
+        {onThemeChange && (
+          <section
+            aria-label="Paper theme"
+            className="card-surface space-y-3 rounded-[18px] p-4"
+          >
+            <h2 className="text-xs font-semibold text-[var(--ink-secondary)]">
+              Sanzo paper theme
+            </h2>
+            <div className="grid grid-cols-2 gap-2.5">
+              {SANZO_THEMES.map((t) => {
+                const active = theme === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      void hapticTap("light");
+                      onThemeChange(t.id);
+                    }}
+                    aria-pressed={active}
+                    className={`flex flex-col items-start gap-1.5 rounded-[12px] p-2.5 text-left transition-all ${
+                      active
+                        ? "ring-2 ring-[var(--ink)]"
+                        : "border border-[var(--rule)] hover:border-[var(--rule-strong)]"
+                    }`}
+                    style={{ backgroundColor: t.paper }}
+                  >
+                    <span className="flex w-full items-center gap-2">
+                      <span
+                        className="flex h-5 w-5 shrink-0 overflow-hidden rounded-full border border-black/15"
+                        aria-hidden="true"
+                      >
+                        <span className="h-full w-1/2" style={{ backgroundColor: t.ink }} />
+                        <span className="h-full w-1/2" style={{ backgroundColor: t.accent }} />
+                      </span>
+                      <span
+                        className="text-[12px] font-semibold leading-tight"
+                        style={{ color: t.ink }}
+                      >
+                        {t.name}
+                      </span>
+                    </span>
+                    <span
+                      className="text-[10.5px] leading-tight opacity-75"
+                      style={{ color: t.ink }}
+                    >
+                      {t.plateHint}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </section>
         )}
 

@@ -191,6 +191,14 @@ export function ComboChooserView({
     return () => window.removeEventListener("resize", updateImgBox);
   }, [imgReady, updateImgBox]);
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onRetake();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onRetake]);
+
   const sampleAtNormalizedPoint = useCallback(
     (nx: number, ny: number, gains: WhiteBalanceGains | null = wbGains) => {
       const buf = imgDataRef.current;
@@ -586,6 +594,15 @@ export function ComboChooserView({
               <Pipette className="h-3 w-3" strokeWidth={1.8} />
               {wbPicking ? "Tap white" : wbGains ? "WB on · Reset" : "WB"}
             </button>
+          )}
+
+          {/* Loading indicator while decoding large camera photos */}
+          {!imgReady && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[#111110]/70">
+              <span className="rounded-full bg-black/75 px-3.5 py-1.5 text-xs font-medium text-white/95">
+                Reading image...
+              </span>
+            </div>
           )}
 
           {/* Hint badge before 2 pins or while picking WB */}

@@ -39,7 +39,7 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     await page.getByRole("button", { name: "Identify colour" }).click();
 
     await expect(page.getByText("Closest dictionary colours")).toBeVisible();
-    await expect(page.getByText("Top 3 matches (CIEDE2000)")).toBeVisible();
+    await expect(page.getByText("3 closest colours")).toBeVisible();
     await expect(page.getByText("Hermosa Pink").first()).toBeVisible();
 
     await page.getByRole("button", { name: /Confirm Hermosa Pink/i }).click();
@@ -136,7 +136,7 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
 
     // Bookmark first visible palette and filter to Saved
     await page.getByRole("button", { name: /Save Combination No\. 1$/i }).click();
-    await page.getByRole("button", { name: "1", exact: true }).click();
+    await page.getByRole("button", { name: "Filter saved combinations (1)" }).click();
     await expect(page.getByText("Saved combinations")).toBeVisible();
     await expect(page.getByText("No. 1", { exact: true })).toBeVisible();
   });
@@ -281,11 +281,10 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     await page.getByRole("button", { name: "Open phone camera" }).click();
 
     // Switch camera mode pill to Combo Chooser (works in both ready and denied/error states)
-    await page.getByRole("button", { name: "Combo Chooser" }).click();
-    await expect(page.getByRole("button", { name: "Combo Chooser" })).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
+    await page.getByRole("button", { name: "Combo Chooser", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Combo Chooser", exact: true })
+    ).toHaveAttribute("aria-pressed", "true");
 
     const fileChooserPromise = page.waitForEvent("filechooser");
     await page
@@ -321,6 +320,19 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     // Confirm Quest B "+ Add" missing-piece button hands off into Outfit Builder with the added garment
     await expect(page.getByText(/Tap \+ Add above to complete Plate No\./i).first()).toBeVisible();
     await page.getByRole("button", { name: /^Add .* to outfit$/i }).first().click();
+    await expect(page.getByText("Create outfit")).toBeVisible();
+  });
+
+  test("Paper theme switcher updates data-theme and Browse detail bridges into Outfit Builder", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    await page.getByRole("button", { name: "Indigo & Cream theme" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "indigo");
+
+    await page.getByRole("button", { name: /Browse 348 palettes/i }).click();
+    await page.getByRole("button", { name: /No\. 1$/i }).first().click();
+    await page.getByRole("button", { name: "Try this palette in Outfit Builder" }).click();
     await expect(page.getByText("Create outfit")).toBeVisible();
   });
 });

@@ -27,7 +27,7 @@ export function BottomNav({ active, savedCount, onSelect }: BottomNavProps) {
     { id: "outfit", label: "Outfit", ariaLabel: "Outfit builder", Icon: Layers },
     {
       id: "saved",
-      label: savedCount > 0 ? `Saved` : "Saved",
+      label: "Saved",
       ariaLabel: `Saved (${savedCount})`,
       Icon: Bookmark,
     },
@@ -61,6 +61,12 @@ export function BottomNav({ active, savedCount, onSelect }: BottomNavProps) {
                   : "text-[var(--ink-muted)] hover:text-[var(--ink-secondary)]"
               }`}
             >
+              {isActive && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 h-[2.5px] w-5 rounded-full bg-[var(--accent)]"
+                />
+              )}
               <span className="relative">
                 <Icon
                   className="h-5 w-5"
@@ -68,7 +74,7 @@ export function BottomNav({ active, savedCount, onSelect }: BottomNavProps) {
                   fill={id === "saved" && isActive ? "currentColor" : "none"}
                 />
                 {id === "saved" && savedCount > 0 && (
-                  <span className="tabular absolute -right-2 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[var(--ink)] px-1 text-[9px] font-semibold leading-none text-[#f6f4ef]">
+                  <span className="tabular absolute -right-2 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[var(--accent)] px-1 text-[9px] font-semibold leading-none text-white">
                     {savedCount > 99 ? "99+" : savedCount}
                   </span>
                 )}

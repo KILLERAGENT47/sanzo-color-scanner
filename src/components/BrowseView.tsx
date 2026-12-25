@@ -16,6 +16,7 @@ interface BrowseViewProps {
   onToggleFavorite: (id: number) => void;
   slotAssignments: Record<number, SlotAssignment>;
   onSaveSlotAssignment: (paletteId: number, next: SlotAssignment) => void;
+  onBuildOutfit?: (palette: Palette) => void;
   onBack: () => void;
   onSwitchTab: (tab: NavTab) => void;
 }
@@ -31,6 +32,7 @@ export function BrowseView({
   onToggleFavorite,
   slotAssignments,
   onSaveSlotAssignment,
+  onBuildOutfit,
   onBack,
   onSwitchTab,
 }: BrowseViewProps) {
@@ -72,7 +74,7 @@ export function BrowseView({
                 setVisibleCount(PAGE_STEP);
               }}
               aria-pressed={favoritesOnly}
-              aria-label={String(favoriteIds.length)}
+              aria-label={`Filter saved combinations (${favoriteIds.length})`}
               className={`tabular flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors ${
                 favoritesOnly
                   ? "bg-[var(--ink)] text-[#f6f4ef]"
@@ -94,21 +96,23 @@ export function BrowseView({
               strokeWidth={1.6}
             />
             <input
-              type="search"
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
                 setVisibleCount(PAGE_STEP);
               }}
               placeholder="Search No. 176, colour, or #HEX"
-              className="h-10 w-full rounded-full bg-[var(--surface)] pl-10 pr-9 text-sm text-[var(--ink)] shadow-[var(--shadow-card)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ink)]/20"
+              className="h-10 w-full rounded-full bg-[var(--surface)] pl-10 pr-10 text-sm text-[var(--ink)] shadow-[var(--shadow-card)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ink)]/20"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Clear search"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--ink-muted)] hover:bg-[var(--paper-deep)] hover:text-[var(--ink)]"
               >
                 <X className="h-3.5 w-3.5" strokeWidth={1.8} />
               </button>
@@ -193,32 +197,34 @@ export function BrowseView({
                 ? "Bookmark any combination to keep it handy offline."
                 : "Clear your search or try another colour family."}
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                if (favoritesOnly) {
-                  setFavoritesOnly(false);
-                  setQuery("");
-                  setSize("all");
-                  setSwatch("all");
-                } else {
-                  setQuery("");
-                  setSize("all");
-                  setSwatch("all");
-                }
-                setVisibleCount(PAGE_STEP);
-              }}
-              className="mt-5 h-10 rounded-full bg-[var(--ink)] px-5 text-xs font-medium text-[#f6f4ef] hover:opacity-90"
-            >
-              Show all 348 palettes
-            </button>
-            <button
-              type="button"
-              onClick={onBack}
-              className="ml-2 mt-5 h-10 rounded-full bg-[var(--paper-deep)] px-4 text-xs font-medium text-[var(--ink)] hover:bg-[#e5e1d7]"
-            >
-              Scan a colour
-            </button>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (favoritesOnly) {
+                    setFavoritesOnly(false);
+                    setQuery("");
+                    setSize("all");
+                    setSwatch("all");
+                  } else {
+                    setQuery("");
+                    setSize("all");
+                    setSwatch("all");
+                  }
+                  setVisibleCount(PAGE_STEP);
+                }}
+                className="h-10 rounded-full bg-[var(--ink)] px-5 text-xs font-medium text-[#f6f4ef] hover:opacity-90"
+              >
+                Show all 348 palettes
+              </button>
+              <button
+                type="button"
+                onClick={onBack}
+                className="h-10 rounded-full bg-[var(--paper-deep)] px-4 text-xs font-medium text-[var(--ink)] hover:opacity-90"
+              >
+                Scan a colour
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -344,6 +350,7 @@ export function BrowseView({
           onToggleFavorite={onToggleFavorite}
           slotAssignment={slotAssignments[activePalette.id]}
           onSaveSlotAssignment={onSaveSlotAssignment}
+          onBuildOutfit={onBuildOutfit}
           onClose={() => setActivePalette(null)}
         />
       )}

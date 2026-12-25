@@ -1,22 +1,21 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { App as CapApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { Camera, ImagePlus, Layers, Search } from "lucide-react";
 import { BottomNav, type NavTab } from "@/components/BottomNav";
-import { BrowseView } from "@/components/BrowseView";
 import { CameraView, type CameraCaptureMode } from "@/components/CameraView";
 import { ColorMatchSheet } from "@/components/ColorMatchSheet";
-import { ComboChooserView } from "@/components/ComboChooserView";
 import { ManualSearchSheet } from "@/components/ManualSearchSheet";
-import { OutfitView, type OutfitSubView } from "@/components/OutfitView";
+import type { OutfitSubView } from "@/components/OutfitView";
 import { RegionSelector } from "@/components/RegionSelector";
 import { ResultsView } from "@/components/ResultsView";
 import { SizeSelector } from "@/components/SizeSelector";
-import { WardrobeView } from "@/components/WardrobeView";
 import { findClosestColors } from "@/lib/color-matcher";
 import { hapticTap } from "@/lib/haptics";
+import { sortPiecesByWearingOrder } from "@/lib/outfits";
 import { getColorByHex, getPaletteById } from "@/lib/palette-index";
 import {
   addRecentScan,
@@ -34,10 +33,18 @@ import {
   saveSlotAssignment,
   toggleFavoriteId,
 } from "@/lib/storage";
+import {
+  applyTheme,
+  loadSavedTheme,
+  SANZO_THEMES,
+  saveAndApplyTheme,
+  type ThemeId,
+} from "@/lib/themes";
 import type {
   AppMode,
   ColorMatch,
   OutfitPieceSlot,
+  Palette,
   PaletteSize,
   RecentScanEntry,
   SampledColorResult,
@@ -46,6 +53,29 @@ import type {
   SlotAssignment,
   WardrobeItem,
 } from "@/lib/types";
+
+const LazyFallback = () => (
+  <div className="flex min-h-dvh items-center justify-center bg-[var(--paper)] text-xs text-[var(--ink-muted)]">
+    Loading...
+  </div>
+);
+
+const BrowseView = dynamic(
+  () => import("@/components/BrowseView").then((m) => m.BrowseView),
+  { loading: LazyFallback }
+);
+const ComboChooserView = dynamic(
+  () => import("@/components/ComboChooserView").then((m) => m.ComboChooserView),
+  { loading: LazyFallback }
+);
+const OutfitView = dynamic(
+  () => import("@/components/OutfitView").then((m) => m.OutfitView),
+  { loading: LazyFallback }
+);
+const WardrobeView = dynamic(
+  () => import("@/components/WardrobeView").then((m) => m.WardrobeView),
+  { loading: LazyFallback }
+);
 
 type Step =
   | "home"
@@ -67,6 +97,7 @@ export function SanzoApp() {
 
   const [step, setStep] = useState<Step>("home");
   const [mode, setMode] = useState<AppMode>("wardrobe");
+  const [theme, setTheme] = useState<ThemeId>("washi");
   const [favoriteIds, setFavoriteIds] = useState<number[]>([]);
   const [recents, setRecents] = useState<RecentScanEntry[]>([]);
   const [wardrobeItems, setWardrobeItems] = useState<WardrobeItem[]>([]);
@@ -128,6 +159,9 @@ export function SanzoApp() {
   );
 
   useEffect(() => {
+    const savedTheme = loadSavedTheme();
+    setTheme(savedTheme);
+    applyTheme(savedTheme);
     setFavoriteIds(loadFavorites());
     setRecents(loadRecentScans());
     setWardrobeItems(loadWardrobeItems());
@@ -319,6 +353,28 @@ export function SanzoApp() {
     setSavedOutfits(data.outfits);
   };
 
+  const handleThemeChange = (nextTheme: ThemeId) => {
+    setTheme(nextTheme);
+    saveAndApplyTheme(nextTheme);
+  };
+
+  const handleBuildOutfitFromPalette = (palette: Palette) => {
+    const template =
+      palette.size === 2
+        ? ["tshirt", "trousers"]
+        : palette.size === 3
+          ? ["tshirt", "overcoat", "trousers"]
+          : ["tshirt", "overcoat", "trousers", "shoes"];
+    const ordered = sortPiecesByWearingOrder(template).map((slot, idx) => ({
+      ...slot,
+      colorHex: palette.colors[idx]?.hex ?? null,
+    }));
+    setOutfitSlots(ordered);
+    setOutfitActivePieceId(ordered[0]?.pieceId ?? null);
+    setOutfitSubView("build");
+    setStep("outfit");
+  };
+
   const handleSearchColorSelected = (color: SanzoColor) => {
     if (searchTarget === "pair") {
       setPairColor(color.hex === baseColor?.hex ? null : color);
@@ -398,17 +454,47 @@ export function SanzoApp() {
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setSearchTarget("base");
-                setSearchOpen(true);
-              }}
-              aria-label="Search dictionary colours"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] transition-opacity hover:opacity-80"
-            >
-              <Search className="h-4 w-4" strokeWidth={1.7} />
-            </button>
+            <div className="flex items-center gap-2">
+              <div
+                role="group"
+                aria-label="Paper theme"
+                className="flex h-9 items-center gap-1 rounded-full bg-[var(--surface)] px-2 shadow-[var(--shadow-card)]"
+              >
+                {SANZO_THEMES.map((t) => {
+                  const active = theme === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => {
+                        void hapticTap("light");
+                        handleThemeChange(t.id);
+                      }}
+                      aria-label={`${t.name} theme`}
+                      aria-pressed={active}
+                      className={`h-4.5 w-4.5 rounded-full border transition-transform ${
+                        active
+                          ? "scale-110 border-[var(--ink)] ring-1 ring-[var(--ink)] ring-offset-1"
+                          : "border-black/15 opacity-75 hover:opacity-100"
+                      }`}
+                      style={{ backgroundColor: t.accent }}
+                    />
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTarget("base");
+                  setSearchOpen(true);
+                }}
+                aria-label="Search dictionary colours"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] transition-opacity hover:opacity-80"
+              >
+                <Search className="h-4 w-4" strokeWidth={1.7} />
+              </button>
+            </div>
           </header>
 
           <main className="pb-tab-bar mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-4">
@@ -622,6 +708,7 @@ export function SanzoApp() {
           sampled={sampled}
           matches={matches}
           mode={outfitReturnPieceId ? "wardrobe" : mode}
+          hideTagPicker={Boolean(outfitReturnPieceId)}
           onBack={() => setStep("select")}
           onConfirm={handleBaseColorConfirmed}
           onOpenSearch={() => {
@@ -661,6 +748,7 @@ export function SanzoApp() {
           onSaveSlotAssignment={handleSaveSlotAssignment}
           onChangeSize={setPaletteSize}
           onSwitchBaseColor={handleSwitchBaseColor}
+          onBuildOutfit={handleBuildOutfitFromPalette}
           onBack={() => setStep("size")}
           onScanAnother={resetToHome}
           onOpenSearch={() => {
@@ -679,6 +767,7 @@ export function SanzoApp() {
           onToggleFavorite={handleToggleFavorite}
           slotAssignments={slotAssignments}
           onSaveSlotAssignment={handleSaveSlotAssignment}
+          onBuildOutfit={handleBuildOutfitFromPalette}
           onBack={() => setStep("home")}
           onSwitchTab={handleTabSwitch}
         />
@@ -712,6 +801,8 @@ export function SanzoApp() {
         <WardrobeView
           items={wardrobeItems}
           savedCount={favoriteIds.length}
+          theme={theme}
+          onThemeChange={handleThemeChange}
           onAddItem={handleAddWardrobeItem}
           onRemoveItem={handleRemoveWardrobeItem}
           onExploreColor={(color, tag) => {

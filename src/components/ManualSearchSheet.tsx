@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search, X } from "lucide-react";
 import { searchSanzoColorsSmart } from "@/lib/color-aliases";
 import type { SanzoColor } from "@/lib/types";
@@ -17,6 +17,15 @@ export function ManualSearchSheet({
   onSelectColor,
 }: ManualSearchSheetProps) {
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
   const results = useMemo(() => searchSanzoColorsSmart(query), [query]);
 
   if (!open) return null;
@@ -66,13 +75,25 @@ export function ManualSearchSheet({
               strokeWidth={1.6}
             />
             <input
-              type="search"
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search name or #HEX"
               autoFocus
-              className="h-11 w-full rounded-full bg-[var(--paper)] pl-10 pr-4 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ink)]/20"
+              className="h-11 w-full rounded-full bg-[var(--paper)] pl-10 pr-10 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--ink)]/20"
             />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-[var(--ink-muted)] hover:bg-[var(--paper-deep)] hover:text-[var(--ink)]"
+              >
+                <X className="h-3.5 w-3.5" strokeWidth={1.9} />
+              </button>
+            )}
           </div>
         </div>
 

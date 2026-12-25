@@ -24,7 +24,7 @@ export const MODE_CONFIG: Record<AppMode, ModeConfig> = {
     itemNounPlural: "garments",
     selectHeading: "Select clothing area",
     selectHint:
-      "Tap or drag a rectangle over the fabric to avoid background pixels.",
+      "Tap or slide the dot onto a solid patch of fabric to avoid background pixels.",
     sizeQuestion: "How many different colours do you want in your outfit?",
     sizeExplanation:
       "Count distinct colours, not individual garments. Wearing two pieces in the same colour (such as matching trousers and a jacket) still counts as one colour.",

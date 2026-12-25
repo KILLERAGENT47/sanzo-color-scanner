@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bookmark,
   Check,
@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Copy,
   Download,
+  Layers,
   X,
 } from "lucide-react";
 import { buildDefaultAssignment, SlotVisualizer } from "@/components/SlotVisualizer";
@@ -26,6 +27,7 @@ interface PaletteDetailSheetProps {
   onToggleFavorite: (id: number) => void;
   slotAssignment?: SlotAssignment;
   onSaveSlotAssignment: (paletteId: number, next: SlotAssignment) => void;
+  onBuildOutfit?: (palette: Palette) => void;
   onClose: () => void;
   primaryActionLabel?: string;
   onPrimaryAction?: () => void;
@@ -41,6 +43,7 @@ export function PaletteDetailSheet({
   onToggleFavorite,
   slotAssignment,
   onSaveSlotAssignment,
+  onBuildOutfit,
   onClose,
   primaryActionLabel,
   onPrimaryAction,
@@ -50,6 +53,14 @@ export function PaletteDetailSheet({
   const [exportState, setExportState] = useState<"idle" | "done" | "error">("idle");
   const config = MODE_CONFIG[mode];
   const currentAssignment = slotAssignment ?? buildDefaultAssignment(palette);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   const copyValue = async (key: string, value: string) => {
     void hapticTap("light");
@@ -104,7 +115,7 @@ export function PaletteDetailSheet({
               Combination No. {palette.id}
             </h2>
             <p className="mt-1 text-xs text-[var(--ink-muted)]">
-              {palette.size} distinct colours · {config.label} mode
+              {palette.size} distinct colours
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -276,6 +287,21 @@ export function PaletteDetailSheet({
           <p className="text-xs leading-relaxed text-[var(--ink-muted)]">
             {config.tipText(palette.size, palette.id)}
           </p>
+
+          {onBuildOutfit && (
+            <button
+              type="button"
+              onClick={() => {
+                void hapticTap("light");
+                onClose();
+                onBuildOutfit(palette);
+              }}
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-[var(--accent-soft)] text-sm font-medium text-[var(--ink)] transition-colors hover:opacity-85"
+            >
+              <Layers className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.8} />
+              Try this palette in Outfit Builder
+            </button>
+          )}
 
           <div className="flex gap-2.5 pt-1">
             <button
