@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, Pipette, RotateCcw, ZoomIn } from "lucide-react";
+import { findClosestColors } from "@/lib/color-matcher";
 import { hapticTap } from "@/lib/haptics";
 import {
   clampSelectionRect,
@@ -12,7 +13,6 @@ import { MODE_CONFIG } from "@/lib/modes";
 import type {
   AppMode,
   SampledColorResult,
-  SelectionRect,
   WhiteBalanceGains,
 } from "@/lib/types";
 
@@ -24,23 +24,16 @@ interface RegionSelectorProps {
   onConfirm: (sampled: SampledColorResult) => void;
 }
 
-type DragKind =
-  | { type: "create"; startX: number; startY: number }
-  | { type: "move"; startX: number; startY: number; origin: SelectionRect }
-  | {
-      type: "resize";
-      corner: "nw" | "ne" | "sw" | "se";
-      origin: SelectionRect;
-    };
+interface NormalizedPoint {
+  x: number;
+  y: number;
+}
 
-const DEFAULT_SELECTION: SelectionRect = {
-  x: 0.3,
-  y: 0.3,
-  width: 0.4,
-  height: 0.4,
-};
+const DEFAULT_POINT: NormalizedPoint = { x: 0.5, y: 0.5 };
+const ZOOM_STEPS = [1, 1.5, 2, 3] as const;
 
-const ZOOM_STEPS = [1, 1.5, 2] as const;
+// Small pinpoint neighbourhood around the tapped dot (cancels sensor grain while feeling exact)
+const DOT_RADIUS_NORM = 0.015;
 
 export function RegionSelector({
   imageSrc,
@@ -50,16 +43,18 @@ export function RegionSelector({
   onConfirm,
 }: RegionSelectorProps) {
   const modeConfig = MODE_CONFIG[mode];
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const outerRef = useRef<HTMLDivElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imageDataRef = useRef<ImageData | null>(null);
-  const dragRef = useRef<DragKind | null>(null);
   const activePointersRef = useRef<Map<number, { x: number; y: number }>>(
     new Map()
   );
   const pinchStartRef = useRef<{ dist: number; zoom: number } | null>(null);
+  const pickingPointerRef = useRef<number | null>(null);
 
-  const [selection, setSelection] = useState<SelectionRect>(DEFAULT_SELECTION);
+  const [point, setPoint] = useState<NormalizedPoint>(DEFAULT_POINT);
+  const [wbPoint, setWbPoint] = useState<NormalizedPoint | null>(null);
   const [imageReady, setImageReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sampled, setSampled] = useState<SampledColorResult | null>(null);
@@ -67,12 +62,37 @@ export function RegionSelector({
   const [wbPicking, setWbPicking] = useState(false);
   const [wbGains, setWbGains] = useState<WhiteBalanceGains | null>(null);
   const [zoom, setZoom] = useState<number>(1);
+  const [isDragging, setIsDragging] = useState(false);
+  const [dotScreen, setDotScreen] = useState<{ x: number; y: number } | null>(
+    null
+  );
+  const [wbDotScreen, setWbDotScreen] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
 
-  const runSample = useCallback(
-    (rect: SelectionRect, gains: WhiteBalanceGains | null) => {
+  const closestName = useMemo(() => {
+    if (!sampled) return null;
+    return findClosestColors(sampled.rgb, 1)[0]?.color.name ?? null;
+  }, [sampled]);
+
+  const sampleAt = useCallback(
+    (pt: NormalizedPoint, gains: WhiteBalanceGains | null) => {
       const imgData = imageDataRef.current;
       if (!imgData) return;
       try {
+        // Compute a crisp ~5x5 px patch around the dot (at least 2% normalized per clampSelectionRect)
+        const minNormX = Math.max(DOT_RADIUS_NORM, 2 / Math.max(1, imgData.width));
+        const minNormY = Math.max(
+          DOT_RADIUS_NORM,
+          2 / Math.max(1, imgData.height)
+        );
+        const rect = clampSelectionRect({
+          x: pt.x - minNormX,
+          y: pt.y - minNormY,
+          width: minNormX * 2,
+          height: minNormY * 2,
+        });
         const result = sampleRepresentativeColor(
           { data: imgData.data, width: imgData.width, height: imgData.height },
           rect,
@@ -83,8 +103,36 @@ export function RegionSelector({
       } catch (err) {
         setSampled(null);
         setSampleError(
-          err instanceof Error ? err.message : "Could not sample that region."
+          err instanceof Error ? err.message : "Could not sample that point."
         );
+      }
+    },
+    []
+  );
+
+  // Project normalized image points into unscaled viewport coordinates relative to outerRef
+  // so the eyedropper dot ALWAYS stays crisp and tiny regardless of zoom level.
+  const syncDotPositions = useCallback(
+    (pt: NormalizedPoint, refWbPt: NormalizedPoint | null) => {
+      const outer = outerRef.current;
+      const img = imgRef.current;
+      if (!outer || !img) return;
+      const outerRect = outer.getBoundingClientRect();
+      const imgRect = img.getBoundingClientRect();
+      if (imgRect.width === 0 || imgRect.height === 0) return;
+
+      setDotScreen({
+        x: imgRect.left - outerRect.left + pt.x * imgRect.width,
+        y: imgRect.top - outerRect.top + pt.y * imgRect.height,
+      });
+
+      if (refWbPt) {
+        setWbDotScreen({
+          x: imgRect.left - outerRect.left + refWbPt.x * imgRect.width,
+          y: imgRect.top - outerRect.top + refWbPt.y * imgRect.height,
+        });
+      } else {
+        setWbDotScreen(null);
       }
     },
     []
@@ -114,36 +162,50 @@ export function RegionSelector({
       imageDataRef.current = ctx.getImageData(0, 0, w, h);
       setImageReady(true);
       setLoadError(null);
-      runSample(DEFAULT_SELECTION, null);
+      sampleAt(DEFAULT_POINT, null);
     };
     img.onerror = () => {
       setLoadError("Could not load this image. Choose a different photo.");
     };
     img.src = imageSrc;
-  }, [imageSrc, runSample]);
+  }, [imageSrc, sampleAt]);
 
   useEffect(() => {
-    if (imageReady) {
-      runSample(selection, wbGains);
-    }
-    // Only re-sample when white balance gains change; pointer handlers call runSample directly
+    if (!imageReady) return;
+    sampleAt(point, wbGains);
+    // Only re-sample when white balance gains change; pointer handlers sample directly
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wbGains]);
 
-  const toNormalizedPoint = (clientX: number, clientY: number) => {
-    const el = containerRef.current;
-    if (!el) return { x: 0.5, y: 0.5 };
-    const rect = el.getBoundingClientRect();
+  useEffect(() => {
+    if (!imageReady) return;
+    const raf = window.requestAnimationFrame(() => syncDotPositions(point, wbPoint));
+    const onResize = () => syncDotPositions(point, wbPoint);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener("resize", onResize);
+    };
+  }, [imageReady, point, wbPoint, zoom, syncDotPositions]);
+
+  const toNormalizedImagePoint = (
+    clientX: number,
+    clientY: number
+  ): NormalizedPoint | null => {
+    const img = imgRef.current;
+    if (!img) return null;
+    const rect = img.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return null;
     const x = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     const y = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
     return { x, y };
   };
 
-  const applyWhiteBalanceAt = (pt: { x: number; y: number }) => {
+  const applyWhiteBalanceAt = (pt: NormalizedPoint) => {
     const imgData = imageDataRef.current;
     if (!imgData) return;
     try {
-      const box = 0.08;
+      const box = 0.06;
       const refRect = clampSelectionRect({
         x: pt.x - box / 2,
         y: pt.y - box / 2,
@@ -154,8 +216,8 @@ export function RegionSelector({
         { data: imgData.data, width: imgData.width, height: imgData.height },
         refRect
       );
-      const gains = computeWhiteBalanceGains(patch.rgb);
-      setWbGains(gains);
+      setWbGains(computeWhiteBalanceGains(patch.rgb));
+      setWbPoint(pt);
       setWbPicking(false);
       void hapticTap("light");
     } catch {
@@ -173,45 +235,24 @@ export function RegionSelector({
       const pts = Array.from(activePointersRef.current.values());
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       pinchStartRef.current = { dist, zoom };
-      dragRef.current = null;
+      pickingPointerRef.current = null;
+      setIsDragging(false);
       return;
     }
 
-    const pt = toNormalizedPoint(e.clientX, e.clientY);
+    const pt = toNormalizedImagePoint(e.clientX, e.clientY);
+    if (!pt) return;
+
     if (wbPicking) {
       applyWhiteBalanceAt(pt);
       return;
     }
 
-    // Check if pointer grabbed one of the 4 corner handles
-    const handleAttr = (e.target as HTMLElement).dataset.handle as
-      | "nw"
-      | "ne"
-      | "sw"
-      | "se"
-      | undefined;
-    if (handleAttr) {
-      dragRef.current = { type: "resize", corner: handleAttr, origin: selection };
-      return;
-    }
-
-    // Inside current box -> move it
-    const insideBox =
-      pt.x >= selection.x &&
-      pt.x <= selection.x + selection.width &&
-      pt.y >= selection.y &&
-      pt.y <= selection.y + selection.height;
-
-    if (insideBox) {
-      dragRef.current = {
-        type: "move",
-        startX: pt.x,
-        startY: pt.y,
-        origin: selection,
-      };
-    } else {
-      dragRef.current = { type: "create", startX: pt.x, startY: pt.y };
-    }
+    pickingPointerRef.current = e.pointerId;
+    setIsDragging(true);
+    setPoint(pt);
+    syncDotPositions(pt, wbPoint);
+    sampleAt(pt, wbGains);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -225,64 +266,22 @@ export function RegionSelector({
       if (pinchStartRef.current.dist > 10) {
         const nextZoom = Math.max(
           1,
-          Math.min(3, (pinchStartRef.current.zoom * dist) / pinchStartRef.current.dist)
+          Math.min(
+            3,
+            (pinchStartRef.current.zoom * dist) / pinchStartRef.current.dist
+          )
         );
         setZoom(Number(nextZoom.toFixed(2)));
       }
       return;
     }
 
-    const drag = dragRef.current;
-    if (!drag) return;
-    const pt = toNormalizedPoint(e.clientX, e.clientY);
-
-    if (drag.type === "resize") {
-      const { origin, corner } = drag;
-      const right = origin.x + origin.width;
-      const bottom = origin.y + origin.height;
-      const minSize = 0.06;
-
-      let nx = origin.x;
-      let ny = origin.y;
-      let nw = origin.width;
-      let nh = origin.height;
-
-      if (corner.includes("w")) {
-        nx = Math.max(0, Math.min(right - minSize, pt.x));
-        nw = right - nx;
-      } else {
-        nw = Math.max(minSize, Math.min(1 - origin.x, pt.x - origin.x));
-      }
-      if (corner.includes("n")) {
-        ny = Math.max(0, Math.min(bottom - minSize, pt.y));
-        nh = bottom - ny;
-      } else {
-        nh = Math.max(minSize, Math.min(1 - origin.y, pt.y - origin.y));
-      }
-      setSelection(clampSelectionRect({ x: nx, y: ny, width: nw, height: nh }));
-      return;
-    }
-
-    if (drag.type === "move") {
-      const dx = pt.x - drag.startX;
-      const dy = pt.y - drag.startY;
-      const nx = Math.max(0, Math.min(1 - drag.origin.width, drag.origin.x + dx));
-      const ny = Math.max(0, Math.min(1 - drag.origin.height, drag.origin.y + dy));
-      setSelection({ ...drag.origin, x: nx, y: ny });
-      return;
-    }
-
-    const dx = Math.abs(pt.x - drag.startX);
-    const dy = Math.abs(pt.y - drag.startY);
-    if (dx < 0.02 && dy < 0.02) return;
-    setSelection(
-      clampSelectionRect({
-        x: Math.min(drag.startX, pt.x),
-        y: Math.min(drag.startY, pt.y),
-        width: dx,
-        height: dy,
-      })
-    );
+    if (pickingPointerRef.current !== e.pointerId) return;
+    const pt = toNormalizedImagePoint(e.clientX, e.clientY);
+    if (!pt) return;
+    setPoint(pt);
+    syncDotPositions(pt, wbPoint);
+    sampleAt(pt, wbGains);
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -293,41 +292,15 @@ export function RegionSelector({
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-
-    const drag = dragRef.current;
-    dragRef.current = null;
-    if (!drag) return;
-
-    const pt = toNormalizedPoint(e.clientX, e.clientY);
-    let finalRect = selection;
-
-    if (drag.type === "create") {
-      const dx = Math.abs(pt.x - drag.startX);
-      const dy = Math.abs(pt.y - drag.startY);
-      if (dx < 0.03 && dy < 0.03) {
-        const box = 0.22;
-        finalRect = clampSelectionRect({
-          x: pt.x - box / 2,
-          y: pt.y - box / 2,
-          width: box,
-          height: box,
-        });
-      } else {
-        finalRect = clampSelectionRect({
-          x: Math.min(drag.startX, pt.x),
-          y: Math.min(drag.startY, pt.y),
-          width: dx,
-          height: dy,
-        });
-      }
-      setSelection(finalRect);
+    if (pickingPointerRef.current === e.pointerId) {
+      pickingPointerRef.current = null;
+      setIsDragging(false);
+      void hapticTap("light");
     }
-
-    runSample(finalRect, wbGains);
   };
 
   const cycleZoom = () => {
-    const idx = ZOOM_STEPS.findIndex((z) => Math.abs(z - zoom) < 0.2);
+    const idx = ZOOM_STEPS.findIndex((z) => Math.abs(z - zoom) < 0.25);
     const next = ZOOM_STEPS[(idx + 1) % ZOOM_STEPS.length];
     setZoom(next);
   };
@@ -349,13 +322,13 @@ export function RegionSelector({
         <div className="w-16" aria-hidden="true" />
       </header>
 
-      {/* Lightweight precision toolbar: White Balance + Zoom */}
       <div className="flex items-center justify-center gap-2 px-4 pb-3">
         <button
           type="button"
           onClick={() => {
             if (wbGains && !wbPicking) {
               setWbGains(null);
+              setWbPoint(null);
             } else {
               setWbPicking((prev) => !prev);
             }
@@ -390,8 +363,8 @@ export function RegionSelector({
       <main className="flex flex-1 flex-col items-center justify-center px-4 pb-4">
         <p className="mb-3 max-w-xs text-center text-xs leading-relaxed text-white/65">
           {wbPicking
-            ? "Tap a white care tag or plain paper inside the photo to neutralize indoor lighting."
-            : "Drag box corners to resize, drag inside to move, or pinch to zoom onto a collar or cuff."}
+            ? "Tap a white tag or plain paper to balance indoor lighting."
+            : "Tap or slide the dot onto any spot to pick its colour."}
         </p>
 
         {loadError ? (
@@ -399,62 +372,80 @@ export function RegionSelector({
             {loadError}
           </div>
         ) : (
-          <div className="w-full max-w-md overflow-auto rounded-[14px] bg-black">
+          <div
+            ref={outerRef}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            onScroll={() => syncDotPositions(point, wbPoint)}
+            role="application"
+            aria-label="Colour picker image. Tap or drag anywhere to pick a colour point."
+            className={`relative w-full max-w-md touch-none select-none overflow-hidden rounded-[14px] bg-black ${
+              wbPicking ? "cursor-crosshair" : "cursor-crosshair"
+            }`}
+          >
             <div
-              ref={containerRef}
-              onPointerDown={handlePointerDown}
-              onPointerMove={handlePointerMove}
-              onPointerUp={handlePointerUp}
-              onPointerCancel={handlePointerUp}
-              role="application"
-              aria-label="Colour selection area. Drag corners to resize, drag inside to move, or tap to sample."
+              className="flex items-center justify-center transition-transform duration-150 ease-out"
               style={{
                 transform: `scale(${zoom})`,
                 transformOrigin: "center center",
               }}
-              className={`relative w-full touch-none select-none transition-transform duration-150 ${
-                wbPicking ? "cursor-crosshair" : "cursor-move"
-              }`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
+                ref={imgRef}
                 src={imageSrc}
                 alt="Captured garment for colour sampling"
                 draggable={false}
+                onLoad={() => syncDotPositions(point, wbPoint)}
                 className="block max-h-[54dvh] w-full object-contain"
               />
-              <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
+            </div>
 
-              {imageReady && !wbPicking && (
-                <div
-                  className="absolute rounded-[4px] border-2 border-white"
+            <canvas ref={canvasRef} className="hidden" aria-hidden="true" />
+
+            {/* White-balance reference pin (stays constant screen size at any zoom) */}
+            {imageReady && wbDotScreen && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-white/85 bg-white/25 px-1 py-0.5 text-[9px] font-semibold leading-none text-white shadow-sm"
+                style={{ left: wbDotScreen.x, top: wbDotScreen.y }}
+              >
+                WB
+              </span>
+            )}
+
+            {/* Paint-style eyedropper point (zoom-independent, never blows up) */}
+            {imageReady && dotScreen && !wbPicking && (
+              <>
+                <span
+                  data-testid="eyedropper-dot"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[2.5px] border-white shadow-[0_0_0_1.5px_rgba(0,0,0,0.65),0_2px_8px_rgba(0,0,0,0.45)]"
                   style={{
-                    left: `${selection.x * 100}%`,
-                    top: `${selection.y * 100}%`,
-                    width: `${selection.width * 100}%`,
-                    height: `${selection.height * 100}%`,
-                    boxShadow: "0 0 0 9999px rgba(12, 12, 11, 0.56)",
+                    left: dotScreen.x,
+                    top: dotScreen.y,
+                    backgroundColor: sampled?.hex ?? "transparent",
                   }}
                 >
-                  {(["nw", "ne", "sw", "se"] as const).map((corner) => (
-                    <span
-                      key={corner}
-                      data-handle={corner}
-                      aria-hidden="true"
-                      className={`absolute h-6 w-6 rounded-full border-2 border-[#181816] bg-white ${
-                        corner === "nw"
-                          ? "-left-3 -top-3 cursor-nwse-resize"
-                          : corner === "ne"
-                            ? "-right-3 -top-3 cursor-nesw-resize"
-                            : corner === "sw"
-                              ? "-bottom-3 -left-3 cursor-nesw-resize"
-                              : "-bottom-3 -right-3 cursor-nwse-resize"
-                      }`}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
+                  <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.7)]" />
+                </span>
+
+                {/* Floating loupe swatch above finger while sliding so thumb never hides the spot */}
+                {isDragging && sampled && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-white shadow-[0_0_0_1.5px_rgba(0,0,0,0.5),0_6px_18px_rgba(0,0,0,0.45)]"
+                    style={{
+                      left: Math.max(28, Math.min((outerRef.current?.clientWidth ?? 300) - 28, dotScreen.x)),
+                      top: Math.max(28, dotScreen.y - 58),
+                      backgroundColor: sampled.hex,
+                    }}
+                  />
+                )}
+              </>
+            )}
           </div>
         )}
 
@@ -467,7 +458,11 @@ export function RegionSelector({
               className="mt-0.5 h-3.5 w-3.5 shrink-0"
               strokeWidth={1.8}
             />
-            <span>{sampled.quality.message}</span>
+            <span>
+              {sampled.quality.warning === "mixed"
+                ? "Mixed tones under the dot — slide onto a flatter spot."
+                : sampled.quality.message}
+            </span>
           </div>
         )}
 
@@ -480,16 +475,17 @@ export function RegionSelector({
         <div className="mx-auto flex max-w-md items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
             <div
-              className="h-12 w-12 shrink-0 rounded-[10px] border border-black/10"
+              className="h-12 w-12 shrink-0 rounded-full border border-black/15"
               style={{ backgroundColor: sampled?.hex ?? "#edeae2" }}
               aria-label={sampled ? `Sampled colour ${sampled.hex}` : "Sampling"}
             />
             <div className="min-w-0">
-              <div className="text-xs text-[var(--ink-muted)]">
-                {sampled?.whiteBalanced ? "Sampled (WB)" : "Sampled pigment"}
+              <div className="truncate text-sm font-medium text-[var(--ink)]">
+                {closestName ?? (sampled?.whiteBalanced ? "Sampled (WB)" : "Picked point")}
               </div>
-              <div className="tabular truncate text-base font-medium text-[var(--ink)]">
-                {sampled ? sampled.hex.toUpperCase() : "Selecting..."}
+              <div className="tabular truncate text-xs text-[var(--ink-muted)]">
+                {sampled ? sampled.hex.toUpperCase() : "Tap image"}
+                {sampled?.whiteBalanced ? " · WB" : ""}
               </div>
             </div>
           </div>

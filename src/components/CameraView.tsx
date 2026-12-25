@@ -241,14 +241,13 @@ export function CameraView({
         {status === "ready" && (
           <>
             <div
-              className="pointer-events-none relative h-52 w-52"
+              className="pointer-events-none relative flex h-12 w-12 items-center justify-center rounded-full border-[2.5px] border-white shadow-[0_0_0_1.5px_rgba(0,0,0,0.55),0_4px_16px_rgba(0,0,0,0.35)]"
               aria-hidden="true"
             >
-              <span className="absolute left-0 top-0 h-7 w-7 rounded-tl-[8px] border-l-2 border-t-2 border-white" />
-              <span className="absolute right-0 top-0 h-7 w-7 rounded-tr-[8px] border-r-2 border-t-2 border-white" />
-              <span className="absolute bottom-0 left-0 h-7 w-7 rounded-bl-[8px] border-b-2 border-l-2 border-white" />
-              <span className="absolute bottom-0 right-0 h-7 w-7 rounded-br-[8px] border-b-2 border-r-2 border-white" />
-              <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/90" />
+              <span
+                className="h-2.5 w-2.5 rounded-full border border-black/40"
+                style={{ backgroundColor: liveReading?.hex ?? "#ffffff" }}
+              />
             </div>
 
             {liveReading && (

@@ -185,5 +185,15 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     });
     await expect(page.getByRole("button", { name: "White balance" })).toBeVisible();
     await expect(page.getByRole("button", { name: "1×" })).toBeVisible();
+    const dot = page.getByTestId("eyedropper-dot");
+    await expect(dot).toBeVisible();
+    await page.getByRole("button", { name: "1×" }).click();
+    await page.getByRole("button", { name: "1.5×" }).click();
+    await page.getByRole("button", { name: "2×" }).click();
+    await expect(page.getByRole("button", { name: "3×" })).toBeVisible();
+    const box = await dot.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.width).toBeLessThanOrEqual(32);
+    expect(box!.height).toBeLessThanOrEqual(32);
   });
 });
