@@ -23,11 +23,16 @@ import { getReadableTextColor } from "@/lib/color-space";
 import { hapticTap } from "@/lib/haptics";
 import {
   buildRotatedAssignments,
+  canAddPieceToSelection,
   findOutfitSuggestions,
+  getCategoryById,
+  MAX_OUTFIT_PIECES,
   OUTFIT_CATEGORIES,
+  OUTFIT_GROUP_HINTS,
   OUTFIT_GROUPS,
   QUICK_TEMPLATES,
   sortPiecesByWearingOrder,
+  validateOutfitSelection,
 } from "@/lib/outfits";
 import { getColorByHex } from "@/lib/palette-index";
 import type {
@@ -79,6 +84,7 @@ export function OutfitView({
   const [sizeFilter, setSizeFilter] = useState<PaletteSize | "auto">("auto");
   const [rotations, setRotations] = useState<Record<number, number>>({});
   const [justSavedId, setJustSavedId] = useState<number | null>(null);
+  const [ruleNotice, setRuleNotice] = useState<string | null>(null);
 
   const colorResults = useMemo(
     () => searchSanzoColorsSmart(colorQuery).slice(0, 18),
@@ -135,27 +141,57 @@ export function OutfitView({
 
   const startPickCustom = (preselectId?: string) => {
     void hapticTap("light");
+    setRuleNotice(null);
+    const cat = preselectId ? getCategoryById(preselectId) : undefined;
     setSelectedPieceIds(
       preselectId
-        ? [preselectId, preselectId === "trousers" ? "tshirt" : "trousers"]
+        ? cat?.layer === 3
+          ? ["tshirt", preselectId]
+          : [preselectId, "trousers"]
         : ["tshirt", "overcoat", "trousers"]
     );
     onSubViewChange("pick");
   };
 
   const togglePieceSelection = (id: string) => {
-    setSelectedPieceIds((prev) => {
-      if (prev.includes(id)) {
-        return prev.filter((item) => item !== id);
-      }
-      if (prev.length >= 5) return prev;
-      return [...prev, id];
-    });
+    if (selectedPieceIds.includes(id)) {
+      setRuleNotice(null);
+      setSelectedPieceIds((prev) => prev.filter((item) => item !== id));
+      return;
+    }
+
+    const check = canAddPieceToSelection(selectedPieceIds, id);
+    if (!check.allowed) {
+      void hapticTap("medium");
+      setRuleNotice(check.reason ?? "Those pieces can't be worn together.");
+      return;
+    }
+
+    if (check.replacesId) {
+      const oldLabel = getCategoryById(check.replacesId)?.label;
+      const newLabel = getCategoryById(id)?.label;
+      void hapticTap("light");
+      setSelectedPieceIds((prev) =>
+        prev.map((item) => (item === check.replacesId ? id : item))
+      );
+      setRuleNotice(
+        oldLabel && newLabel ? `Switched ${oldLabel} to ${newLabel}.` : null
+      );
+      return;
+    }
+
+    setRuleNotice(null);
+    setSelectedPieceIds((prev) => [...prev, id]);
   };
 
   const confirmPieces = () => {
-    if (selectedPieceIds.length < 2) return;
+    const validation = validateOutfitSelection(selectedPieceIds);
+    if (!validation.valid) {
+      setRuleNotice(validation.reason ?? "Choose compatible pieces.");
+      return;
+    }
     void hapticTap("light");
+    setRuleNotice(null);
     const ordered = sortPiecesByWearingOrder(selectedPieceIds);
     onSlotsChange(ordered);
     onActivePieceIdChange(ordered[0]?.pieceId ?? null);
@@ -355,35 +391,47 @@ export function OutfitView({
             Pick pieces
           </span>
           <span className="tabular w-16 text-right text-xs text-[var(--ink-muted)]">
-            {selectedPieceIds.length}/5
+            {selectedPieceIds.length}/{MAX_OUTFIT_PIECES}
           </span>
         </header>
 
-        <main className="mx-auto w-full max-w-md flex-1 space-y-5 px-5 pb-32 pt-4">
+        <main className="mx-auto w-full max-w-md flex-1 space-y-5 px-5 pb-40 pt-4">
           <p className="text-sm text-[var(--ink-secondary)]">
-            Choose 2 to 5 pieces. We&apos;ll arrange them top-to-bottom automatically.
+            Choose 2 to {MAX_OUTFIT_PIECES} wearable pieces. Impossible layers are blocked automatically.
           </p>
 
           {OUTFIT_GROUPS.map((group) => {
             const items = OUTFIT_CATEGORIES.filter((c) => c.group === group);
             return (
               <section key={group}>
-                <h2 className="mb-2 text-xs font-semibold text-[var(--ink-secondary)]">
-                  {group}
-                </h2>
+                <div className="mb-2 flex items-baseline justify-between gap-2">
+                  <h2 className="text-xs font-semibold text-[var(--ink-secondary)]">
+                    {group}
+                  </h2>
+                  <span className="text-[11px] text-[var(--ink-muted)]">
+                    {OUTFIT_GROUP_HINTS[group]}
+                  </span>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   {items.map((cat) => {
                     const active = selectedPieceIds.includes(cat.id);
+                    const compat = active
+                      ? { allowed: true }
+                      : canAddPieceToSelection(selectedPieceIds, cat.id);
+                    const blocked = !active && !compat.allowed;
                     return (
                       <button
                         key={cat.id}
                         type="button"
                         onClick={() => togglePieceSelection(cat.id)}
                         aria-pressed={active}
+                        aria-disabled={blocked}
                         className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
                           active
                             ? "bg-[var(--ink)] text-[#f6f4ef]"
-                            : "bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] hover:bg-[var(--paper-deep)]"
+                            : blocked
+                              ? "border border-dashed border-[var(--rule)] bg-transparent text-[var(--ink-muted)] opacity-55"
+                              : "bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] hover:bg-[var(--paper-deep)]"
                         }`}
                       >
                         {active && <Check className="h-3.5 w-3.5" strokeWidth={2.2} />}
@@ -398,7 +446,16 @@ export function OutfitView({
         </main>
 
         <footer className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-[var(--rule)] bg-[var(--surface)]/95 px-5 pt-3 backdrop-blur-md">
-          <div className="mx-auto max-w-md space-y-2.5">
+          <div className="mx-auto max-w-md space-y-2">
+            {ruleNotice && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="rounded-[10px] bg-[var(--paper)] px-3 py-1.5 text-xs font-medium text-[var(--ink-secondary)]"
+              >
+                {ruleNotice}
+              </p>
+            )}
             {orderedPreview.length > 0 && (
               <div className="truncate text-xs text-[var(--ink-secondary)]">
                 Order:{" "}
@@ -409,7 +466,7 @@ export function OutfitView({
             )}
             <button
               type="button"
-              disabled={selectedPieceIds.length < 2}
+              disabled={!validateOutfitSelection(selectedPieceIds).valid}
               onClick={confirmPieces}
               className="h-12 w-full rounded-[12px] bg-[var(--ink)] text-sm font-medium text-[#f6f4ef] transition-opacity hover:opacity-92 disabled:opacity-40"
             >
@@ -441,6 +498,7 @@ export function OutfitView({
         <button
           type="button"
           onClick={() => {
+            setRuleNotice(null);
             setSelectedPieceIds(slots.map((s) => s.pieceId));
             onSubViewChange("pick");
           }}

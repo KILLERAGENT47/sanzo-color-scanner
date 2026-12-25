@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { searchSanzoColorsSmart } from "@/lib/color-aliases";
 import {
   buildRotatedAssignments,
+  canAddPieceToSelection,
   findOutfitSuggestions,
   sortPiecesByWearingOrder,
+  validateOutfitSelection,
 } from "@/lib/outfits";
 import { getPaletteById } from "@/lib/palette-index";
 import { removeSavedOutfit, saveOutfit } from "@/lib/storage";
@@ -96,5 +98,61 @@ describe("Outfit Builder logic", () => {
     ).toHaveLength(1);
     saved = removeSavedOutfit(saved, saved[0].id);
     expect(saved).toEqual([]);
+  });
+});
+
+describe("Outfit wearing compatibility rules", () => {
+  it("orders outer layers light-to-heavy (Overshirt/Cardigan/Blazer -> Jacket -> Overcoat)", () => {
+    const ordered = sortPiecesByWearingOrder(["overcoat", "cardigan", "shirt", "trousers"]);
+    expect(ordered.map((s) => s.label)).toEqual([
+      "Shirt",
+      "Cardigan",
+      "Overcoat",
+      "Trousers",
+    ]);
+  });
+
+  it("blocks impossible combos including T-shirt + Shirt + Hoodie + Overcoat + Trousers", () => {
+    expect(
+      validateOutfitSelection(["tshirt", "shirt", "hoodie", "overcoat", "trousers"]).valid
+    ).toBe(false);
+    expect(validateOutfitSelection(["tshirt", "shirt", "hoodie"]).valid).toBe(false);
+    expect(validateOutfitSelection(["tshirt", "polo", "trousers"]).valid).toBe(false);
+    expect(validateOutfitSelection(["sweater", "hoodie", "jeans"]).valid).toBe(false);
+    expect(validateOutfitSelection(["jacket", "overcoat", "trousers"]).valid).toBe(false);
+    expect(validateOutfitSelection(["jeans", "trousers"]).valid).toBe(false);
+    expect(validateOutfitSelection(["shoes", "boots", "tshirt", "jeans"]).valid).toBe(false);
+    expect(
+      validateOutfitSelection(["tshirt", "shirt", "cardigan", "overcoat", "trousers"]).valid
+    ).toBe(false);
+  });
+
+  it("allows realistic layered outfits up to 3 upper layers + 1 bottom + footwear/accent", () => {
+    expect(
+      validateOutfitSelection(["tshirt", "hoodie", "overcoat", "jeans", "boots"]).valid
+    ).toBe(true);
+    expect(
+      validateOutfitSelection(["tshirt", "shirt", "overcoat", "trousers", "shoes"]).valid
+    ).toBe(true);
+    expect(
+      validateOutfitSelection(["shirt", "sweater", "blazer", "chinos", "belt"]).valid
+    ).toBe(true);
+    expect(
+      validateOutfitSelection(["tshirt", "overshirt", "jacket", "shorts", "cap"]).valid
+    ).toBe(true);
+  });
+
+  it("auto-swaps mutually exclusive bottoms and footwear even at max 5 pieces", () => {
+    const full = ["tshirt", "hoodie", "overcoat", "trousers", "shoes"];
+    expect(canAddPieceToSelection(full, "jeans")).toEqual({
+      allowed: true,
+      replacesId: "trousers",
+    });
+    expect(canAddPieceToSelection(full, "boots")).toEqual({
+      allowed: true,
+      replacesId: "shoes",
+    });
+    expect(canAddPieceToSelection(full, "cap").allowed).toBe(false);
+    expect(canAddPieceToSelection(["tshirt", "shirt"], "hoodie").allowed).toBe(false);
   });
 });

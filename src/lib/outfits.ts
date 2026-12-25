@@ -24,21 +24,21 @@ export const OUTFIT_CATEGORIES: readonly OutfitCategory[] = [
   { id: "polo", label: "Polo", layer: 1, group: "Inner / Top" },
   { id: "sweater", label: "Sweater", layer: 1, group: "Inner / Top" },
   { id: "hoodie", label: "Hoodie", layer: 1, group: "Inner / Top" },
-  // Layering / Outer
-  { id: "overcoat", label: "Overcoat", layer: 2, group: "Layering / Outer" },
-  { id: "jacket", label: "Jacket", layer: 2, group: "Layering / Outer" },
-  { id: "blazer", label: "Blazer", layer: 2, group: "Layering / Outer" },
+  // Layering / Outer (ordered inner-most to outer-most)
   { id: "overshirt", label: "Overshirt", layer: 2, group: "Layering / Outer" },
   { id: "cardigan", label: "Cardigan", layer: 2, group: "Layering / Outer" },
+  { id: "blazer", label: "Blazer", layer: 2, group: "Layering / Outer" },
+  { id: "jacket", label: "Jacket", layer: 2, group: "Layering / Outer" },
+  { id: "overcoat", label: "Overcoat", layer: 2, group: "Layering / Outer" },
   // Bottom
   { id: "trousers", label: "Trousers", layer: 3, group: "Bottom" },
   { id: "jeans", label: "Jeans", layer: 3, group: "Bottom" },
   { id: "chinos", label: "Chinos", layer: 3, group: "Bottom" },
   { id: "shorts", label: "Shorts", layer: 3, group: "Bottom" },
   // Footwear & Accent
+  { id: "belt", label: "Belt", layer: 4, group: "Footwear & Accent" },
   { id: "shoes", label: "Shoes", layer: 4, group: "Footwear & Accent" },
   { id: "boots", label: "Boots", layer: 4, group: "Footwear & Accent" },
-  { id: "belt", label: "Belt", layer: 4, group: "Footwear & Accent" },
   { id: "cap", label: "Cap", layer: 4, group: "Footwear & Accent" },
 ];
 
@@ -48,6 +48,41 @@ export const OUTFIT_GROUPS: readonly OutfitCategory["group"][] = [
   "Bottom",
   "Footwear & Accent",
 ];
+
+export const OUTFIT_GROUP_HINTS: Record<OutfitCategory["group"], string> = {
+  "Inner / Top": "Up to 2 compatible",
+  "Layering / Outer": "Up to 2 compatible",
+  Bottom: "Pick 1",
+  "Footwear & Accent": "1 shoe + belt/cap",
+};
+
+export const MAX_OUTFIT_PIECES = 5;
+export const MAX_UPPER_LAYERS = 3;
+
+const FOOTWEAR_IDS = new Set(["shoes", "boots"]);
+
+function pairKey(a: string, b: string): string {
+  return a < b ? `${a}+${b}` : `${b}+${a}`;
+}
+
+/** Realistic everyday 2-piece layering pairs inside Inner / Top. */
+const ALLOWED_INNER_PAIRS = new Set([
+  pairKey("tshirt", "shirt"),
+  pairKey("tshirt", "sweater"),
+  pairKey("tshirt", "hoodie"),
+  pairKey("shirt", "sweater"),
+  pairKey("polo", "sweater"),
+]);
+
+/** Realistic everyday 2-piece layering pairs inside Layering / Outer. */
+const ALLOWED_OUTER_PAIRS = new Set([
+  pairKey("overshirt", "jacket"),
+  pairKey("overshirt", "overcoat"),
+  pairKey("cardigan", "blazer"),
+  pairKey("cardigan", "jacket"),
+  pairKey("cardigan", "overcoat"),
+  pairKey("blazer", "overcoat"),
+]);
 
 export interface QuickOutfitTemplate {
   readonly id: string;
@@ -80,6 +115,135 @@ export const QUICK_TEMPLATES: readonly QuickOutfitTemplate[] = [
 
 export function getCategoryById(id: string): OutfitCategory | undefined {
   return OUTFIT_CATEGORIES.find((cat) => cat.id === id);
+}
+
+export interface PieceCompatibilityResult {
+  readonly allowed: boolean;
+  /** When selecting a mutually exclusive piece (Bottom or Footwear), replaces this ID */
+  readonly replacesId?: string;
+  readonly reason?: string;
+}
+
+/**
+ * Enforces physical wearing rules:
+ * - Bottom (trousers, jeans, chinos, shorts): max 1 (auto-replaces previous)
+ * - Footwear (shoes, boots): max 1 (auto-replaces previous)
+ * - Inner / Top: max 2, only realistic layering pairs
+ * - Layering / Outer: max 2, only realistic layering pairs
+ * - Combined upper layers (Inner + Outer): max 3
+ * - Total outfit pieces: max 5
+ */
+export function canAddPieceToSelection(
+  currentIds: readonly string[],
+  candidateId: string
+): PieceCompatibilityResult {
+  const candidate = getCategoryById(candidateId);
+  if (!candidate) return { allowed: false, reason: "Unknown clothing item." };
+  if (currentIds.includes(candidateId)) return { allowed: true };
+
+  const currentCats = currentIds
+    .map((id) => getCategoryById(id))
+    .filter((c): c is OutfitCategory => Boolean(c));
+
+  // Mutually exclusive: Bottom (always allow swapping even at max 5)
+  if (candidate.layer === 3) {
+    const existingBottom = currentCats.find((c) => c.layer === 3);
+    if (existingBottom) {
+      return { allowed: true, replacesId: existingBottom.id };
+    }
+  }
+
+  // Mutually exclusive: Footwear (always allow swapping even at max 5)
+  if (FOOTWEAR_IDS.has(candidate.id)) {
+    const existingFootwear = currentCats.find((c) => FOOTWEAR_IDS.has(c.id));
+    if (existingFootwear) {
+      return { allowed: true, replacesId: existingFootwear.id };
+    }
+  }
+
+  if (currentCats.length >= MAX_OUTFIT_PIECES) {
+    return {
+      allowed: false,
+      reason: `Max ${MAX_OUTFIT_PIECES} pieces per outfit. Remove one first.`,
+    };
+  }
+
+  if (candidate.layer === 1 || candidate.layer === 2) {
+    const upperCount = currentCats.filter(
+      (c) => c.layer === 1 || c.layer === 2
+    ).length;
+    if (upperCount >= MAX_UPPER_LAYERS) {
+      return {
+        allowed: false,
+        reason: `Max ${MAX_UPPER_LAYERS} upper-body layers at once.`,
+      };
+    }
+  }
+
+  if (candidate.layer === 1) {
+    const existingInners = currentCats.filter((c) => c.layer === 1);
+    if (existingInners.length >= 2) {
+      return {
+        allowed: false,
+        reason: `Max 2 inner tops (already have ${existingInners.map((c) => c.label).join(" + ")}).`,
+      };
+    }
+    if (existingInners.length === 1) {
+      const other = existingInners[0];
+      if (!ALLOWED_INNER_PAIRS.has(pairKey(other.id, candidate.id))) {
+        return {
+          allowed: false,
+          reason: `Can't layer ${other.label} and ${candidate.label} together.`,
+        };
+      }
+    }
+  }
+
+  if (candidate.layer === 2) {
+    const existingOuters = currentCats.filter((c) => c.layer === 2);
+    if (existingOuters.length >= 2) {
+      return {
+        allowed: false,
+        reason: `Max 2 outer layers (already have ${existingOuters.map((c) => c.label).join(" + ")}).`,
+      };
+    }
+    if (existingOuters.length === 1) {
+      const other = existingOuters[0];
+      if (!ALLOWED_OUTER_PAIRS.has(pairKey(other.id, candidate.id))) {
+        return {
+          allowed: false,
+          reason: `Can't wear ${other.label} and ${candidate.label} together.`,
+        };
+      }
+    }
+  }
+
+  return { allowed: true };
+}
+
+export function validateOutfitSelection(pieceIds: readonly string[]): {
+  valid: boolean;
+  reason?: string;
+} {
+  const unique = Array.from(new Set(pieceIds));
+  if (unique.length < 2) {
+    return { valid: false, reason: "Choose at least 2 pieces." };
+  }
+  const built: string[] = [];
+  for (const id of unique) {
+    const check = canAddPieceToSelection(built, id);
+    if (!check.allowed) return { valid: false, reason: check.reason };
+    if (check.replacesId) {
+      const existing = getCategoryById(check.replacesId);
+      const next = getCategoryById(id);
+      return {
+        valid: false,
+        reason: `Pick only 1 ${next?.layer === 3 ? "bottom" : "pair of footwear"} (${existing?.label} and ${next?.label} conflict).`,
+      };
+    }
+    built.push(id);
+  }
+  return { valid: true };
 }
 
 export function sortPiecesByWearingOrder(

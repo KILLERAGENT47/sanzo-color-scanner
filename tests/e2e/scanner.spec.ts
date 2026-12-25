@@ -229,4 +229,32 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     await page.getByRole("button", { name: "Outfit", exact: true }).click();
     await expect(page.getByText("T-shirt · Overcoat · Trousers").first()).toBeVisible();
   });
+
+  test("Outfit Builder blocks impossible layering and enforces 1 bottom & 1 footwear", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    await page.getByRole("button", { name: "Outfit builder" }).click();
+    await page.getByRole("button", { name: /Create an outfit/i }).click();
+
+    // Tapping Jeans replaces Trousers instead of wearing both
+    await page.getByRole("button", { name: "Jeans", exact: true }).click();
+    await expect(page.getByText("Switched Trousers to Jeans.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Trousers", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "false"
+    );
+    await expect(page.getByRole("button", { name: "Jeans", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+
+    // Block adding a 3rd upper-body layer when T-shirt + Shirt + Overcoat are already selected
+    await page.getByRole("button", { name: "Shirt", exact: true }).click();
+    const hoodieBtn = page.getByRole("button", { name: "Hoodie", exact: true });
+    await expect(hoodieBtn).toHaveAttribute("aria-disabled", "true");
+    await hoodieBtn.click({ force: true });
+    await expect(hoodieBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("status")).toContainText(/Max 3 upper-body layers/i);
+  });
 });
