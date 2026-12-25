@@ -2,19 +2,27 @@
 
 import { useState } from "react";
 import { ArrowLeft, Check, Search } from "lucide-react";
-import type { ColorMatch, SampledColorResult, SanzoColor } from "@/lib/types";
+import { MODE_CONFIG } from "@/lib/modes";
+import type {
+  AppMode,
+  ColorMatch,
+  SampledColorResult,
+  SanzoColor,
+} from "@/lib/types";
 
 interface ColorMatchSheetProps {
   sampled: SampledColorResult;
   matches: ColorMatch[];
+  mode: AppMode;
   onBack: () => void;
-  onConfirm: (color: SanzoColor) => void;
+  onConfirm: (color: SanzoColor, tag?: string) => void;
   onOpenSearch: () => void;
 }
 
 export function ColorMatchSheet({
   sampled,
   matches,
+  mode,
   onBack,
   onConfirm,
   onOpenSearch,
@@ -22,6 +30,8 @@ export function ColorMatchSheet({
   const [selectedHex, setSelectedHex] = useState<string>(
     matches[0]?.color.hex ?? ""
   );
+  const [selectedTag, setSelectedTag] = useState<string | undefined>(undefined);
+  const config = MODE_CONFIG[mode];
 
   const selectedColor =
     matches.find((m) => m.color.hex === selectedHex)?.color ?? matches[0]?.color;
@@ -83,7 +93,8 @@ export function ColorMatchSheet({
 
         <div className="rounded-[6px] border border-[var(--warn-rule)] bg-[var(--warn-bg)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--warn-ink)]">
           Camera lighting and white balance affect colour reading. Compare the
-          swatch against your garment in daylight and pick the closest match.
+          swatch against your {config.itemNoun} in daylight and pick the closest
+          match.
         </div>
 
         <section aria-label="Three closest dictionary matches">
@@ -142,6 +153,43 @@ export function ColorMatchSheet({
           </div>
         </section>
 
+        <section aria-label="Optional item label">
+          <div className="mb-2 flex items-baseline justify-between">
+            <h2 className="text-xs font-medium text-[var(--ink-secondary)]">
+              Label this {config.itemNoun} (optional)
+            </h2>
+            {selectedTag && (
+              <button
+                type="button"
+                onClick={() => setSelectedTag(undefined)}
+                className="text-[11px] text-[var(--ink-muted)] underline underline-offset-2"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {config.tags.map((tag) => {
+              const active = selectedTag === tag;
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => setSelectedTag(active ? undefined : tag)}
+                  aria-pressed={active}
+                  className={`rounded-[5px] border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]"
+                      : "border-[var(--rule)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:border-[var(--rule-strong)]"
+                  }`}
+                >
+                  {tag}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         <button
           type="button"
           onClick={onOpenSearch}
@@ -157,7 +205,7 @@ export function ColorMatchSheet({
           <button
             type="button"
             disabled={!selectedColor}
-            onClick={() => selectedColor && onConfirm(selectedColor)}
+            onClick={() => selectedColor && onConfirm(selectedColor, selectedTag)}
             className="h-12 w-full rounded-[6px] bg-[var(--ink)] px-5 text-sm font-medium text-[var(--paper)] transition-colors hover:bg-[#2a2a28] disabled:opacity-40"
           >
             Confirm {selectedColor?.name ?? "colour"}

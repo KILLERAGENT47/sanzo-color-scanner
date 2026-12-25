@@ -4,6 +4,8 @@ export type Lab = readonly [number, number, number];
 
 export type PaletteSize = 2 | 3 | 4;
 
+export type AppMode = "wardrobe" | "home";
+
 export interface SanzoColor {
   readonly name: string;
   readonly hex: string;
@@ -50,4 +52,19 @@ export interface SampledColorResult {
   readonly hex: string;
   readonly labD50: Lab;
   readonly sampleCount: number;
+}
+
+export interface RecentScanEntry {
+  readonly hex: string;
+  readonly name: string;
+  readonly mode: AppMode;
+  readonly tag?: string;
+  readonly timestamp: number;
+}
+
+export interface SlotAssignment {
+  /** Maps colour hex -> slot number (1..4). Multiple colours can share a number when pairing items. */
+  readonly slots: Record<string, number>;
+  /** Maps item tag (e.g. "Shirt", "Jacket", "Sofa") -> slot number (1..4). */
+  readonly itemTags: Record<string, number>;
 }

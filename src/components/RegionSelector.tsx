@@ -6,11 +6,13 @@ import {
   clampSelectionRect,
   sampleRepresentativeColor,
 } from "@/lib/image-processing";
-import type { SampledColorResult, SelectionRect } from "@/lib/types";
+import { MODE_CONFIG } from "@/lib/modes";
+import type { AppMode, SampledColorResult, SelectionRect } from "@/lib/types";
 
 interface RegionSelectorProps {
   imageSrc: string;
   retakeLabel: string;
+  mode?: AppMode;
   onRetake: () => void;
   onConfirm: (sampled: SampledColorResult) => void;
 }
@@ -25,9 +27,11 @@ const DEFAULT_SELECTION: SelectionRect = {
 export function RegionSelector({
   imageSrc,
   retakeLabel,
+  mode = "wardrobe",
   onRetake,
   onConfirm,
 }: RegionSelectorProps) {
+  const modeConfig = MODE_CONFIG[mode];
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const imageDataRef = useRef<ImageData | null>(null);
@@ -166,14 +170,14 @@ export function RegionSelector({
           {retakeLabel}
         </button>
         <span className="text-sm font-medium text-[var(--ink)]">
-          Select clothing area
+          {modeConfig.selectHeading}
         </span>
         <div className="w-16" aria-hidden="true" />
       </header>
 
       <main className="flex flex-1 flex-col items-center justify-center px-4 py-5">
         <p className="mb-3 max-w-md text-center text-sm text-[var(--ink-secondary)]">
-          Tap or drag a rectangle over the fabric to avoid background pixels.
+          {modeConfig.selectHint}
         </p>
 
         {loadError ? (

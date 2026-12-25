@@ -95,17 +95,83 @@ export function filterPalettesByColorAndSize(
   baseColorHex: string,
   size: PaletteSize
 ): readonly Palette[] {
-  const target = getColorByHex(baseColorHex);
-  if (!target) return [];
-  const targetHex = target.hex;
+  return filterPalettesByColorsAndSize([baseColorHex], size);
+}
+
+/**
+ * Returns every original Sanzo Wada palette that contains ALL supplied colours
+ * (deduplicated) and optionally matches an exact palette size (2, 3, or 4).
+ */
+export function filterPalettesByColorsAndSize(
+  colorHexes: readonly string[],
+  size?: PaletteSize
+): readonly Palette[] {
+  const requiredHexes = Array.from(
+    new Set(
+      colorHexes
+        .map((hex) => getColorByHex(hex)?.hex)
+        .filter((hex): hex is string => Boolean(hex))
+    )
+  );
+  if (requiredHexes.length === 0) return [];
+
   return PALETTES.filter(
     (palette) =>
-      palette.size === size &&
-      palette.colors.some((color) => color.hex === targetHex)
+      (size === undefined || palette.size === size) &&
+      requiredHexes.every((hex) => palette.colors.some((color) => color.hex === hex))
   );
 }
 
 export function getAvailablePaletteSizesForColor(baseColorHex: string): readonly PaletteSize[] {
+  return getAvailablePaletteSizesForColors([baseColorHex]);
+}
+
+export function getAvailablePaletteSizesForColors(
+  colorHexes: readonly string[]
+): readonly PaletteSize[] {
   const sizes: PaletteSize[] = [2, 3, 4];
-  return sizes.filter((s) => filterPalettesByColorAndSize(baseColorHex, s).length > 0);
+  return sizes.filter((s) => filterPalettesByColorsAndSize(colorHexes, s).length > 0);
+}
+
+export interface PaletteBrowseFilter {
+  readonly size?: PaletteSize | "all";
+  readonly swatch?: number | "all";
+  readonly query?: string;
+  readonly favoriteIds?: ReadonlySet<number>;
+  readonly favoritesOnly?: boolean;
+}
+
+/**
+ * Filters the full 348-palette dictionary index for Browse & Favourites views.
+ */
+export function browsePalettes(filter: PaletteBrowseFilter): readonly Palette[] {
+  const q = filter.query?.trim().toLowerCase() ?? "";
+  const numericQuery = q.replace(/^(no\.?\s*|#)/i, "");
+  const isNumber = /^\d+$/.test(numericQuery);
+
+  return PALETTES.filter((palette) => {
+    if (filter.favoritesOnly && !filter.favoriteIds?.has(palette.id)) {
+      return false;
+    }
+    if (filter.size && filter.size !== "all" && palette.size !== filter.size) {
+      return false;
+    }
+    if (
+      filter.swatch !== undefined &&
+      filter.swatch !== "all" &&
+      !palette.colors.some((c) => c.swatch === filter.swatch)
+    ) {
+      return false;
+    }
+    if (q) {
+      if (isNumber && String(palette.id).includes(numericQuery)) {
+        return true;
+      }
+      const matchesColor = palette.colors.some(
+        (c) => c.name.toLowerCase().includes(q) || c.hex.includes(q)
+      );
+      if (!matchesColor) return false;
+    }
+    return true;
+  });
 }

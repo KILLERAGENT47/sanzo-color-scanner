@@ -97,4 +97,47 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
       page.getByRole("button", { name: "Upload from gallery" })
     ).toBeVisible();
   });
+
+  test("Wardrobe/Home mode switch, nearby colour fallback, and 1-4 slot tagging work", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    await page.getByRole("button", { name: "Home", exact: true }).click();
+    await expect(page.getByText(/Match a wall, sofa, or accent/i)).toBeVisible();
+
+    // Pick Hermosa Pink manually — it has 0 two-colour combos, so fallback appears
+    await page.getByRole("button", { name: "Search dictionary colours" }).click();
+    await page.getByPlaceholder("Search name or #HEX").fill("#f9c1ce");
+    await page.getByRole("button", { name: /Hermosa Pink/i }).click();
+
+    await expect(
+      page.getByRole("heading", {
+        name: "How many different colours do you want in your space?",
+      })
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /Try nearby/i })).toBeVisible();
+
+    // Go to 3-colour combos and open detail sheet to verify slot numbering + bookmark
+    await page.getByRole("button", { name: /3 colours/i }).click();
+    await page.getByRole("button", { name: "View details" }).first().click();
+    await expect(page.getByText("Slot numbering (1–3)")).toBeVisible();
+    await page.getByRole("button", { name: "Wall", exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /Save Combination No\./i })
+      .click();
+    await page.getByRole("button", { name: "Close palette details" }).click();
+  });
+
+  test("Browse 348 palettes and Saved filter work offline-first", async ({ page }) => {
+    await page.goto("./");
+    await page.getByRole("button", { name: /Browse 348 palettes/i }).click();
+    await expect(page.getByRole("heading", { name: "348 combinations" })).toBeVisible();
+
+    // Bookmark first visible palette and filter to Saved
+    await page.getByRole("button", { name: /Save Combination No\. 1$/i }).click();
+    await page.getByRole("button", { name: "1", exact: true }).click();
+    await expect(page.getByText("Saved combinations")).toBeVisible();
+    await expect(page.getByText("No. 1", { exact: true })).toBeVisible();
+  });
 });
