@@ -983,6 +983,8 @@ export function SanzoApp() {
             setOutfitReturnPieceId(pieceId);
             setStep("camera");
           }}
+          skinProfile={skinProfile}
+          onOpenSkinTone={() => setSkinSheetOpen(true)}
           onSwitchTab={handleTabSwitch}
         />
       )}

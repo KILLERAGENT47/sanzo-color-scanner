@@ -489,17 +489,42 @@ function GarmentOverlay({
   }
 }
 
-function MannequinBase({ body }: { body: MannequinBody }) {
+function MannequinBase({
+  body,
+  skinHex,
+}: {
+  body: MannequinBody;
+  skinHex?: string;
+}) {
   const isMale = body === "male";
-  const gradId = `mannequin-grad-${body}`;
+  const safeId = skinHex ? skinHex.replace("#", "") : "studio";
+  const gradId = `mannequin-grad-${body}-${safeId}`;
+  const stops = skinHex
+    ? {
+        s0: mixHex(skinHex, "#1a120e", 0.14),
+        s1: mixHex(skinHex, "#fff6ef", 0.15),
+        s2: skinHex,
+        s3: mixHex(skinHex, "#140c08", 0.25),
+        stroke: mixHex(skinHex, "#140c08", 0.36),
+        sculpt: mixHex(skinHex, "#140c08", 0.30),
+      }
+    : {
+        s0: "#d8d6d0",
+        s1: "#f3f2ee",
+        s2: "#e8e6e0",
+        s3: "#cbc8c0",
+        stroke: "#b8b5ad",
+        sculpt: "#b2afa6",
+      };
+
   return (
     <g>
       <defs>
         <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#d8d6d0" />
-          <stop offset="32%" stopColor="#f3f2ee" />
-          <stop offset="68%" stopColor="#e8e6e0" />
-          <stop offset="100%" stopColor="#cbc8c0" />
+          <stop offset="0%" stopColor={stops.s0} />
+          <stop offset="32%" stopColor={stops.s1} />
+          <stop offset="68%" stopColor={stops.s2} />
+          <stop offset="100%" stopColor={stops.s3} />
         </linearGradient>
       </defs>
 
@@ -511,13 +536,13 @@ function MannequinBase({ body }: { body: MannequinBody }) {
       {/* Arms (behind/beside torso) */}
       {isMale ? (
         <>
-          <path d="M53,82 C42,96 36,136 33,178 C32,188 30,200 33,210 C35,216 40,217 42,211 C45,202 45,190 46,181 L58,118 Z" fill={`url(#${gradId})`} stroke="#b8b5ad" strokeWidth="0.9" />
-          <path d="M127,82 C138,96 144,136 147,178 C148,188 150,200 147,210 C145,216 140,217 138,211 C135,202 135,190 134,181 L122,118 Z" fill={`url(#${gradId})`} stroke="#b8b5ad" strokeWidth="0.9" />
+          <path d="M53,82 C42,96 36,136 33,178 C32,188 30,200 33,210 C35,216 40,217 42,211 C45,202 45,190 46,181 L58,118 Z" fill={`url(#${gradId})`} stroke={stops.stroke} strokeWidth="0.9" />
+          <path d="M127,82 C138,96 144,136 147,178 C148,188 150,200 147,210 C145,216 140,217 138,211 C135,202 135,190 134,181 L122,118 Z" fill={`url(#${gradId})`} stroke={stops.stroke} strokeWidth="0.9" />
         </>
       ) : (
         <>
-          <path d="M59,84 C49,99 44,138 41,179 C40,189 39,201 42,210 C44,215 48,215 50,210 C52,201 52,189 53,181 L63,118 Z" fill={`url(#${gradId})`} stroke="#b8b5ad" strokeWidth="0.9" />
-          <path d="M121,84 C131,99 136,138 139,179 C140,189 141,201 138,210 C136,215 132,215 130,210 C128,201 128,189 127,181 L117,118 Z" fill={`url(#${gradId})`} stroke="#b8b5ad" strokeWidth="0.9" />
+          <path d="M59,84 C49,99 44,138 41,179 C40,189 39,201 42,210 C44,215 48,215 50,210 C52,201 52,189 53,181 L63,118 Z" fill={`url(#${gradId})`} stroke={stops.stroke} strokeWidth="0.9" />
+          <path d="M121,84 C131,99 136,138 139,179 C140,189 141,201 138,210 C136,215 132,215 130,210 C128,201 128,189 127,181 L117,118 Z" fill={`url(#${gradId})`} stroke={stops.stroke} strokeWidth="0.9" />
         </>
       )}
 
@@ -529,7 +554,7 @@ function MannequinBase({ body }: { body: MannequinBody }) {
             : "M58,204 L88,215 L81,288 L78,348 L78,361 L64,361 L64,348 L59,288 Z"
         }
         fill={`url(#${gradId})`}
-        stroke="#b8b5ad"
+        stroke={stops.stroke}
         strokeWidth="0.9"
       />
       <path
@@ -539,7 +564,7 @@ function MannequinBase({ body }: { body: MannequinBody }) {
             : "M122,204 L92,215 L99,288 L102,348 L102,361 L116,361 L116,348 L121,288 Z"
         }
         fill={`url(#${gradId})`}
-        stroke="#b8b5ad"
+        stroke={stops.stroke}
         strokeWidth="0.9"
       />
 
@@ -551,7 +576,7 @@ function MannequinBase({ body }: { body: MannequinBody }) {
             : "M82,58 L98,58 L101,71 L122,84 L115,122 L113,184 L123,206 L90,216 L57,206 L67,184 L65,122 L58,84 L79,71 Z"
         }
         fill={`url(#${gradId})`}
-        stroke="#b8b5ad"
+        stroke={stops.stroke}
         strokeWidth="0.9"
       />
 
@@ -559,15 +584,15 @@ function MannequinBase({ body }: { body: MannequinBody }) {
       <path
         d={isMale ? "M63,188 Q90,192 117,188" : "M67,184 Q90,188 113,184"}
         fill="none"
-        stroke="#b2afa6"
+        stroke={stops.sculpt}
         strokeWidth="0.8"
       />
       <path
         d={isMale ? "M71,116 Q82,121 89,115 Q98,121 109,116" : "M71,122 Q81,130 90,121 Q99,130 109,122"}
         fill="none"
-        stroke="#bdbab2"
+        stroke={stops.sculpt}
         strokeWidth="0.9"
-        opacity="0.7"
+        opacity="0.65"
       />
 
       {/* Head */}
@@ -577,7 +602,7 @@ function MannequinBase({ body }: { body: MannequinBody }) {
         rx={isMale ? 14.5 : 13.2}
         ry={isMale ? 21 : 19.5}
         fill={`url(#${gradId})`}
-        stroke="#b8b5ad"
+        stroke={stops.stroke}
         strokeWidth="0.9"
       />
     </g>
@@ -615,11 +640,17 @@ export function OutfitMannequin({
   items,
   suggestedItem,
   body,
+  skinHex,
+  skinLabel,
+  onOpenSkinTone,
   onSuggestedClick,
 }: {
   items: readonly MannequinItem[];
   suggestedItem?: MannequinItem | null;
   body: MannequinBody;
+  skinHex?: string;
+  skinLabel?: string;
+  onOpenSkinTone?: () => void;
   onSuggestedClick?: () => void;
 }) {
   const combined = suggestedItem ? [...items, suggestedItem] : [...items];
@@ -630,20 +661,37 @@ export function OutfitMannequin({
   return (
     <div className="flex items-stretch gap-3 rounded-[16px] border border-[var(--rule)] bg-[var(--paper)] p-3">
       {/* Studio mannequin stage */}
-      <div className="relative flex w-[138px] shrink-0 items-center justify-center rounded-[13px] border border-[var(--rule)] bg-[#f4f5f7] py-1.5">
+      <div className="relative flex w-[138px] shrink-0 flex-col items-center justify-center rounded-[13px] border border-[var(--rule)] bg-[#f4f5f7] py-1.5">
         <svg
           viewBox="0 0 180 382"
           className="h-[268px] w-full"
           role="img"
-          aria-label={`${body === "male" ? "Male" : "Female"} mannequin wearing ${items
-            .map((i) => `${i.color.name} ${i.label}`)
-            .join(", ")}`}
+          aria-label={`${body === "male" ? "Male" : "Female"} mannequin${
+            skinLabel ? ` (${skinLabel})` : ""
+          } wearing ${items.map((i) => `${i.color.name} ${i.label}`).join(", ")}`}
         >
-          <MannequinBase body={body} />
+          <MannequinBase body={body} skinHex={skinHex} />
           {orderedForDraw.map((item) => (
             <GarmentOverlay key={item.key} item={item} body={body} />
           ))}
         </svg>
+        {onOpenSkinTone && (
+          <button
+            type="button"
+            onClick={onOpenSkinTone}
+            className="btn-tactile mt-0.5 inline-flex max-w-[122px] items-center gap-1.5 rounded-full border border-[var(--rule)] bg-white px-2.5 py-1 text-[10px] font-semibold text-[var(--ink)]"
+          >
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-full border border-black/15"
+              style={{
+                backgroundColor: skinHex ?? "#e8e6e0",
+              }}
+            />
+            <span className="truncate">
+              {skinLabel ?? "Match skin"}
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Garment & Sanzo colour legend */}

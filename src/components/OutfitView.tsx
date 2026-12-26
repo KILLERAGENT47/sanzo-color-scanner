@@ -48,11 +48,13 @@ import {
   validateOutfitSelection,
 } from "@/lib/outfits";
 import { getColorByHex } from "@/lib/palette-index";
+import { getMonkSwatch } from "@/lib/skin-tone";
 import type {
   OutfitPieceSlot,
   PaletteSize,
   SanzoColor,
   SavedOutfit,
+  SkinToneProfile,
   WardrobeItem,
 } from "@/lib/types";
 
@@ -73,6 +75,8 @@ interface OutfitViewProps {
   onRenameOutfit: (id: string, name: string) => void;
   onRemoveOutfit: (id: string) => void;
   onStartCameraForPiece: (pieceId: string) => void;
+  skinProfile?: SkinToneProfile | null;
+  onOpenSkinTone?: () => void;
   onSwitchTab: (tab: NavTab) => void;
 }
 
@@ -93,6 +97,8 @@ export function OutfitView({
   onRenameOutfit,
   onRemoveOutfit,
   onStartCameraForPiece,
+  skinProfile,
+  onOpenSkinTone,
   onSwitchTab,
 }: OutfitViewProps) {
   const [selectedPieceIds, setSelectedPieceIds] = useState<string[]>(() =>
@@ -1127,6 +1133,17 @@ export function OutfitView({
                         items={silhouetteItems}
                         suggestedItem={suggestedItem}
                         body={mannequinBody}
+                        skinHex={
+                          skinProfile
+                            ? getMonkSwatch(skinProfile.mst).hex
+                            : undefined
+                        }
+                        skinLabel={
+                          skinProfile
+                            ? `Shade ${skinProfile.mst}`
+                            : undefined
+                        }
+                        onOpenSkinTone={onOpenSkinTone}
                         onSuggestedClick={
                           suggestedMissingPiece
                             ? () =>
