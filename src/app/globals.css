@@ -182,12 +182,21 @@
   }
 }
 
+@keyframes view-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .animate-view-in {
-  animation: view-in 260ms var(--ease-out) both;
+  animation: view-fade 220ms var(--ease-out) backwards;
 }
 
 .animate-sheet-in {
-  animation: sheet-in 300ms var(--ease-out) both;
+  animation: sheet-in 300ms var(--ease-out) backwards;
 }
 
 .animate-deck-swap {
