@@ -580,7 +580,7 @@ export function SkinToneSheet({
                             className="h-48 w-36 rounded-[50%] border-[1.5px] border-dashed border-white/75 shadow-[0_0_0_9999px_rgba(0,0,0,0.28)]"
                           />
                         </div>
-                        <span className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white/95 backdrop-blur-sm">
+                        <span className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#12161f]/90 px-3 py-1 text-[11px] font-medium text-white">
                           {facingMode === "user"
                             ? "Face a window in daylight"
                             : "Point at inner forearm in daylight"}

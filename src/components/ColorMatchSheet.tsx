@@ -41,7 +41,7 @@ export function ColorMatchSheet({
 
   return (
     <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top sticky top-0 z-20 flex items-center justify-between bg-[var(--paper)]/95 px-4 pb-3 backdrop-blur-sm">
+      <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
         <button
           type="button"
           onClick={onBack}
@@ -208,7 +208,7 @@ export function ColorMatchSheet({
         </button>
       </main>
 
-      <footer className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-[var(--rule)] bg-[var(--surface)]/95 px-4 pt-3 backdrop-blur-md">
+      <footer className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-[var(--rule)] bg-[var(--surface)] px-4 pt-3">
         <div className="mx-auto max-w-md">
           <button
             type="button"

@@ -102,7 +102,7 @@ export function BrowseView({
 
   return (
     <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--paper)]/95 px-4 pb-3 backdrop-blur-md">
+      <header className="safe-top sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
         <div className="mx-auto max-w-2xl">
           <div className="flex items-baseline justify-between gap-2">
             <span className="font-display text-[28px] leading-none text-[var(--ink)]">

@@ -62,7 +62,7 @@ export function SizeSelector({
 
   return (
     <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top sticky top-0 z-20 flex items-center justify-between bg-[var(--paper)]/95 px-4 pb-3 backdrop-blur-sm">
+      <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
         <button
           type="button"
           onClick={onBack}

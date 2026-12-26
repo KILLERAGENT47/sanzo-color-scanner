@@ -290,7 +290,7 @@ export function CameraView({
             {liveReading && (
               <div
                 aria-live="polite"
-                className="flex max-w-xs items-center gap-2.5 rounded-full bg-black/65 py-1.5 pl-1.5 pr-4 text-left backdrop-blur-md"
+                className="flex max-w-xs items-center gap-2.5 rounded-full bg-[#12161f]/90 py-1.5 pl-1.5 pr-4 text-left"
               >
                 <span
                   className="h-7 w-7 shrink-0 rounded-full border border-white/30"
@@ -315,7 +315,7 @@ export function CameraView({
               className="h-64 w-full rounded-[24px] border-[1.5px] border-dashed border-white/65 shadow-[0_0_0_1px_rgba(0,0,0,0.2)]"
               aria-hidden="true"
             />
-            <span className="rounded-full bg-black/65 px-3.5 py-1.5 text-center text-xs text-white/95 backdrop-blur-md">
+            <span className="rounded-full bg-[#12161f]/90 px-3.5 py-1.5 text-center text-xs text-white">
               Snap shirt, pants, coat or shoes — then tap to pin 1, 2, 3...
             </span>
           </div>
@@ -403,7 +403,7 @@ export function CameraView({
         <footer className="safe-bottom relative z-10 flex flex-col items-center gap-4 bg-gradient-to-t from-black/80 via-black/40 to-transparent px-8 pt-5">
           {allowComboMode && (
             <div
-              className="inline-flex rounded-full bg-black/55 p-1 backdrop-blur-md"
+              className="inline-flex rounded-full bg-[#12161f]/90 p-1"
               role="group"
               aria-label="Camera scan mode"
             >

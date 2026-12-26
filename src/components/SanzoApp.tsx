@@ -483,43 +483,45 @@ export function SanzoApp() {
 
       {step === "home" && (
         <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
-          <header className="safe-top flex items-center justify-between px-5 pb-2">
-            <div className="flex items-center gap-2">
-              <svg
-                viewBox="40 38 112 112"
-                className="h-6 w-6 shrink-0"
-                aria-hidden="true"
-              >
-                <polygon
-                  points="92,40 81,40 69,55 42,65 66,146 92,146"
-                  fill="#142b47"
-                />
-                <polyline
-                  points="73,50 57,86 68,94 60,104 92,149"
-                  fill="none"
-                  stroke="var(--paper)"
-                  strokeWidth="4.2"
-                  strokeLinejoin="round"
-                  strokeLinecap="butt"
-                />
-                <polygon
-                  points="100,40 111,40 123,55 150,65 126,146 100,146"
-                  fill="#a84a3b"
-                />
-                <polyline
-                  points="119,50 135,86 124,94 132,104 100,149"
-                  fill="none"
-                  stroke="var(--paper)"
-                  strokeWidth="4.2"
-                  strokeLinejoin="round"
-                  strokeLinecap="butt"
-                />
-                <path
-                  d="M92,40 C87,43 84,46 79,46 L79,52 L92,52 Z"
-                  fill="var(--paper)"
-                />
-              </svg>
-              <span className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
+          <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-2.5">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[var(--ink)]">
+                <svg
+                  viewBox="40 38 112 112"
+                  className="h-5 w-5 shrink-0"
+                  aria-hidden="true"
+                >
+                  <polygon
+                    points="92,40 81,40 69,55 42,65 66,146 92,146"
+                    fill="#eef0f3"
+                  />
+                  <polyline
+                    points="73,50 57,86 68,94 60,104 92,149"
+                    fill="none"
+                    stroke="var(--ink)"
+                    strokeWidth="4.5"
+                    strokeLinejoin="round"
+                    strokeLinecap="butt"
+                  />
+                  <polygon
+                    points="100,40 111,40 123,55 150,65 126,146 100,146"
+                    fill="var(--accent)"
+                  />
+                  <polyline
+                    points="119,50 135,86 124,94 132,104 100,149"
+                    fill="none"
+                    stroke="var(--ink)"
+                    strokeWidth="4.5"
+                    strokeLinejoin="round"
+                    strokeLinecap="butt"
+                  />
+                  <path
+                    d="M92,40 C87,43 84,46 79,46 L79,52 L92,52 Z"
+                    fill="var(--ink)"
+                  />
+                </svg>
+              </span>
+              <span className="font-display text-[17px] font-bold tracking-[-0.03em] text-[var(--ink)]">
                 One Drip
               </span>
             </div>
@@ -528,7 +530,7 @@ export function SanzoApp() {
               <div
                 role="group"
                 aria-label="Paper theme"
-                className="flex h-9 items-center gap-1 rounded-full bg-[var(--surface)] px-2 shadow-[var(--shadow-card)]"
+                className="flex h-9 items-center gap-2 rounded-[12px] border border-[var(--rule)] bg-[var(--paper)] px-2.5"
               >
                 {SANZO_THEMES.map((t) => {
                   const active = theme === t.id;
@@ -542,10 +544,10 @@ export function SanzoApp() {
                       }}
                       aria-label={`${t.name} theme`}
                       aria-pressed={active}
-                      className={`h-4.5 w-4.5 rounded-full border transition-transform ${
+                      className={`h-4 w-4 rounded-full transition-transform duration-150 ${
                         active
-                          ? "scale-110 border-[var(--ink)] ring-1 ring-[var(--ink)] ring-offset-1"
-                          : "border-black/15 opacity-75 hover:opacity-100"
+                          ? "scale-105 ring-2 ring-[var(--ink)] ring-offset-1 ring-offset-[var(--paper)]"
+                          : "opacity-75 hover:opacity-100"
                       }`}
                       style={{ backgroundColor: t.accent }}
                     />
@@ -560,123 +562,161 @@ export function SanzoApp() {
                   setSearchOpen(true);
                 }}
                 aria-label="Search dictionary colours"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] transition-opacity hover:opacity-80"
+                className="btn-tactile flex h-9 w-9 items-center justify-center rounded-[12px] bg-[var(--ink)] text-white"
               >
-                <Search className="h-4 w-4" strokeWidth={1.7} />
+                <Search className="h-4 w-4" strokeWidth={2} />
               </button>
             </div>
           </header>
 
-          <main className="pb-tab-bar mx-auto flex w-full max-w-md flex-1 flex-col px-5 pt-4">
-            <button
-              type="button"
-              onClick={() =>
-                setFeaturedIdx((i) => (i + 1) % FEATURED_PLATE_IDS.length)
-              }
-              aria-label={`Cycle featured Sanzo palette, currently Combination No. ${featuredPalette.id}`}
-              className="card-surface group block w-full overflow-hidden rounded-[22px] text-left transition-transform duration-150 active:scale-[0.99]"
-            >
+          <main className="pb-tab-bar mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-5">
+            <div className="relative pt-1.5">
               <div
-                className="grid h-44 w-full"
-                style={{
-                  gridTemplateColumns: `repeat(${featuredPalette.colors.length}, minmax(0, 1fr))`,
+                aria-hidden="true"
+                className="absolute inset-x-3 top-0 h-10 rounded-[18px] bg-[var(--accent)] opacity-90"
+              />
+              <button
+                key={featuredPalette.id}
+                type="button"
+                onClick={() => {
+                  void hapticTap("light");
+                  setFeaturedIdx((i) => (i + 1) % FEATURED_PLATE_IDS.length);
                 }}
+                aria-label={`Cycle featured Sanzo palette, currently Combination No. ${featuredPalette.id}`}
+                className="animate-deck-swap btn-tactile card-surface relative block w-full overflow-hidden rounded-[20px] text-left"
               >
-                {featuredPalette.colors.map((c) => (
-                  <span
-                    key={c.hex}
-                    className="h-full w-full transition-colors duration-300"
-                    style={{ backgroundColor: c.hex }}
-                  />
-                ))}
-              </div>
-              <div className="flex items-center justify-between px-4 py-3">
-                <div className="flex min-w-0 items-baseline gap-2.5">
-                  <span className="font-display tabular shrink-0 whitespace-nowrap text-xl leading-none text-[var(--ink)]">
-                    No. {featuredPalette.id}
-                  </span>
-                  <span className="truncate text-xs text-[var(--ink-muted)]">
-                    {featuredPalette.colors.map((c) => c.name).join(" · ")}
+                <div
+                  className="grid h-44 w-full"
+                  style={{
+                    gridTemplateColumns: `repeat(${featuredPalette.colors.length}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {featuredPalette.colors.map((c) => (
+                    <span
+                      key={c.hex}
+                      className="h-full w-full transition-colors duration-300"
+                      style={{ backgroundColor: c.hex }}
+                    />
+                  ))}
+                </div>
+                <div className="flex items-center justify-between gap-2 bg-[var(--ink)] px-4 py-3 text-white">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="font-display tabular shrink-0 rounded-[8px] bg-white/14 px-2 py-1 text-[13px] font-bold leading-none text-white">
+                      No. {featuredPalette.id}
+                    </span>
+                    <span className="truncate text-xs font-medium text-white/80">
+                      {featuredPalette.colors.map((c) => c.name).join(" · ")}
+                    </span>
+                  </div>
+                  <span className="shrink-0 whitespace-nowrap rounded-full bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-white">
+                    Next look
                   </span>
                 </div>
-                <span className="shrink-0 whitespace-nowrap pl-2 text-[11px] font-medium text-[var(--ink-muted)]">
-                  Next look
-                </span>
-              </div>
-            </button>
+              </button>
+            </div>
 
-            <div className="mt-7 flex items-end justify-between gap-3">
-              <div>
-                <h1 className="font-display text-[44px] leading-[1.02] tracking-[-0.02em] text-[var(--ink)]">
-                  Match Your Outfit
-                </h1>
-                <p className="mt-2 max-w-[32ch] text-sm leading-relaxed text-[var(--ink-secondary)]">
-                  Point your camera at a shirt, jeans, or jacket to see colours that go great together.
-                </p>
+            <div className="stagger-1 mt-6 px-0.5">
+              <div className="mb-2 flex items-center gap-2" aria-hidden="true">
+                <span className="h-1.5 w-8 rounded-full bg-[var(--accent)]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--ink)]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--ink-muted)]" />
               </div>
+              <h1 className="font-display text-[36px] font-bold leading-[1.03] tracking-[-0.03em] text-[var(--ink)]">
+                Match Your Outfit
+              </h1>
+              <p className="mt-2 max-w-[34ch] text-[13.5px] leading-relaxed text-[var(--ink-secondary)]">
+                Point your camera at a shirt, jeans, or jacket to see colours that go great together.
+              </p>
             </div>
 
             {fileError && (
-              <div className="mt-4 rounded-[12px] bg-[var(--err-bg)] px-4 py-2.5 text-xs text-[var(--err-ink)]">
+              <div className="mt-4 rounded-[14px] border border-[var(--err-ink)]/15 bg-[var(--err-bg)] px-4 py-2.5 text-xs font-medium text-[var(--err-ink)]">
                 {fileError}
               </div>
             )}
 
-            <div className="mt-6 flex flex-col gap-2.5">
+            <div className="stagger-2 mt-5 flex flex-col gap-2.5">
               <button
                 type="button"
                 onClick={() => {
+                  void hapticTap("light");
                   setCaptureMode("single");
                   setStep("camera");
                 }}
-                className="flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[var(--ink)] px-5 text-[15px] font-medium text-[#f6f4ef] transition-transform duration-150 hover:opacity-92 active:scale-[0.98]"
+                className="btn-tactile card-ink flex h-[64px] w-full items-center justify-between rounded-[18px] px-4 text-left"
               >
-                <Camera className="h-4.5 w-4.5" strokeWidth={1.8} />
-                Scan my clothes
+                <div className="flex items-center gap-3.5">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[var(--accent)] text-white">
+                    <Camera className="h-5 w-5" strokeWidth={2} />
+                  </span>
+                  <span className="font-display text-[17px] font-bold tracking-[-0.02em] text-white">
+                    Scan my clothes
+                  </span>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="h-2.5 w-2.5 rounded-full bg-[var(--accent)]"
+                />
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCaptureMode("combo");
-                  setStep("camera");
-                }}
-                className="flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[var(--surface)] px-5 text-[15px] font-medium text-[var(--ink)] shadow-[var(--shadow-card)] transition-transform duration-150 hover:bg-[var(--surface-subtle)] active:scale-[0.98]"
-              >
-                <Layers className="h-4.5 w-4.5" strokeWidth={1.6} />
-                Match a full outfit
-              </button>
-              <button
-                type="button"
-                onClick={() => openGallery("single")}
-                className="flex h-[46px] w-full items-center justify-center gap-2 rounded-[14px] text-sm font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--paper-deep)] hover:text-[var(--ink)]"
-              >
-                <ImagePlus className="h-4 w-4" strokeWidth={1.6} />
-                Pick a photo
-              </button>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void hapticTap("light");
+                    setCaptureMode("combo");
+                    setStep("camera");
+                  }}
+                  className="btn-tactile card-surface flex min-h-[96px] flex-col justify-between rounded-[18px] p-3.5 text-left"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-[var(--ink)] text-white">
+                    <Layers className="h-4.5 w-4.5" strokeWidth={1.9} />
+                  </span>
+                  <span className="font-display text-[14.5px] font-bold leading-tight tracking-[-0.02em] text-[var(--ink)]">
+                    Match a full outfit
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    void hapticTap("light");
+                    openGallery("single");
+                  }}
+                  className="btn-tactile flex min-h-[96px] flex-col justify-between rounded-[18px] border border-[var(--rule)] bg-[var(--paper-deep)] p-3.5 text-left"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)]">
+                    <ImagePlus className="h-4.5 w-4.5" strokeWidth={1.9} />
+                  </span>
+                  <span className="font-display text-[14.5px] font-bold leading-tight tracking-[-0.02em] text-[var(--ink)]">
+                    Pick a photo
+                  </span>
+                </button>
+              </div>
             </div>
 
-            <div className="mt-4">
+            <div className="stagger-3 mt-3">
               {skinProfile ? (
-                <div className="card-surface flex items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5">
+                <div className="card-surface flex items-center justify-between gap-2 rounded-[16px] px-3.5 py-2.5">
                   <button
                     type="button"
                     onClick={() => {
                       void hapticTap("light");
                       setSkinSheetOpen(true);
                     }}
-                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                    className="btn-tactile flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
                     <span
-                      className="h-7 w-7 shrink-0 rounded-full border border-black/15"
+                      className="h-8 w-8 shrink-0 rounded-[10px] border border-black/15"
                       style={{
                         backgroundColor: getMonkSwatch(skinProfile.mst).hex,
                       }}
                     />
                     <div className="min-w-0">
-                      <div className="truncate text-xs font-semibold text-[var(--ink)]">
+                      <div className="truncate text-[12.5px] font-semibold text-[var(--ink)]">
                         My skin: {formatSkinProfileLabel(skinProfile)}
                       </div>
-                      <div className="text-[10.5px] text-[var(--ink-muted)]">
+                      <div className="text-[11px] text-[var(--ink-muted)]">
                         Shade {skinProfile.mst} · Tap to edit
                       </div>
                     </div>
@@ -684,11 +724,12 @@ export function SanzoApp() {
                   <button
                     type="button"
                     onClick={() => {
+                      void hapticTap("light");
                       setBrowseFavoritesOnly(false);
                       setBrowseForMySkin(true);
                       setStep("browse");
                     }}
-                    className="shrink-0 rounded-full bg-[var(--paper)] px-3 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:bg-[var(--paper-deep)]"
+                    className="btn-tactile shrink-0 rounded-[10px] bg-[var(--ink)] px-3 py-2 text-[11px] font-semibold text-white"
                   >
                     Best looks
                   </button>
@@ -700,27 +741,27 @@ export function SanzoApp() {
                     void hapticTap("light");
                     setSkinSheetOpen(true);
                   }}
-                  className="card-surface flex w-full items-center justify-between gap-3 rounded-[14px] px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--surface-subtle)]"
+                  className="btn-tactile card-surface flex w-full items-center justify-between gap-3 rounded-[16px] px-3.5 py-3 text-left"
                 >
-                  <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
                     <span
                       aria-hidden="true"
                       className="flex shrink-0 -space-x-1.5"
                     >
-                      <span className="h-5 w-5 rounded-full border border-white bg-[#eadaba]" />
-                      <span className="h-5 w-5 rounded-full border border-white bg-[#a07e56]" />
-                      <span className="h-5 w-5 rounded-full border border-white bg-[#604134]" />
+                      <span className="h-5.5 w-5.5 rounded-full border-2 border-[var(--surface)] bg-[#eadaba]" />
+                      <span className="h-5.5 w-5.5 rounded-full border-2 border-[var(--surface)] bg-[#a07e56]" />
+                      <span className="h-5.5 w-5.5 rounded-full border-2 border-[var(--surface)] bg-[#604134]" />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-xs font-semibold text-[var(--ink)]">
+                      <div className="text-[12.5px] font-semibold text-[var(--ink)]">
                         Match my skin tone
                       </div>
-                      <div className="truncate text-[10.5px] text-[var(--ink-muted)]">
+                      <div className="truncate text-[11px] text-[var(--ink-muted)]">
                         See colours that make your skin look bright
                       </div>
                     </div>
                   </div>
-                  <span className="shrink-0 text-[11px] font-semibold text-[var(--ink)]">
+                  <span className="shrink-0 rounded-[10px] bg-[var(--paper-deep)] px-3 py-1.5 text-[11px] font-semibold text-[var(--ink)]">
                     Set up
                   </span>
                 </button>
@@ -728,9 +769,9 @@ export function SanzoApp() {
             </div>
 
             {recents.length > 0 && (
-              <section aria-label="Recent colours" className="mt-7">
+              <section aria-label="Recent colours" className="mt-6">
                 <div className="mb-2.5 flex items-baseline justify-between px-0.5">
-                  <h2 className="text-xs font-medium text-[var(--ink-secondary)]">
+                  <h2 className="font-display text-[13px] font-bold tracking-[-0.01em] text-[var(--ink)]">
                     Recent colours
                   </h2>
                   <span className="text-[11px] text-[var(--ink-muted)]">
@@ -746,6 +787,7 @@ export function SanzoApp() {
                         key={`${entry.mode}-${entry.hex}`}
                         type="button"
                         onClick={() => {
+                          void hapticTap("light");
                           setMode(entry.mode);
                           saveAppMode(entry.mode);
                           setBaseColor(color);
@@ -753,14 +795,14 @@ export function SanzoApp() {
                           setPairColor(null);
                           setStep("size");
                         }}
-                        className="flex shrink-0 items-center gap-2.5 rounded-full bg-[var(--surface)] py-1.5 pl-1.5 pr-3.5 shadow-[var(--shadow-card)] transition-opacity hover:opacity-85"
+                        className="btn-tactile card-surface flex shrink-0 items-center gap-2.5 rounded-[14px] py-1.5 pl-1.5 pr-3.5"
                       >
                         <span
-                          className="h-7 w-7 rounded-full border border-black/10"
+                          className="h-7 w-7 rounded-[9px] border border-black/10"
                           style={{ backgroundColor: color.hex }}
                         />
                         <div className="text-left">
-                          <div className="max-w-24 truncate text-xs font-medium text-[var(--ink)]">
+                          <div className="max-w-24 truncate text-xs font-semibold text-[var(--ink)]">
                             {color.name}
                           </div>
                           {entry.tag && (
@@ -776,7 +818,7 @@ export function SanzoApp() {
               </section>
             )}
 
-            <p className="mt-8 text-center text-[11px] leading-relaxed text-[var(--ink-muted)]">
+            <p className="mt-7 text-center text-[11px] leading-relaxed text-[var(--ink-muted)]">
               Processed on-device · Photos are never uploaded or stored
             </p>
           </main>

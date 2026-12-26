@@ -564,7 +564,7 @@ export function OutfitView({
     const orderedPreview = sortPiecesByWearingOrder(selectedPieceIds);
     return (
       <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
-        <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--paper)]/95 px-4 pb-3 backdrop-blur-md">
+        <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
           <button
             type="button"
             onClick={() => onSubViewChange("home")}
@@ -631,7 +631,7 @@ export function OutfitView({
           })}
         </main>
 
-        <footer className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-[var(--rule)] bg-[var(--surface)]/95 px-5 pt-3 backdrop-blur-md">
+        <footer className="safe-bottom fixed inset-x-0 bottom-0 z-20 border-t border-[var(--rule)] bg-[var(--surface)] px-5 pt-3">
           <div className="mx-auto max-w-md space-y-2">
             {ruleNotice && (
               <p
@@ -669,7 +669,7 @@ export function OutfitView({
 
   return (
     <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--paper)]/95 px-4 pb-3 backdrop-blur-md">
+      <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
         <button
           type="button"
           onClick={() => onSubViewChange("home")}

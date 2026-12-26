@@ -150,7 +150,7 @@ export function WardrobeView({
         aria-hidden="true"
       />
 
-      <header className="safe-top sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--paper)]/95 px-4 pb-3 backdrop-blur-md">
+      <header className="safe-top sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
         <div className="mx-auto flex max-w-2xl items-baseline justify-between gap-2">
           <div className="min-w-0">
             <h1 className="font-display text-[28px] leading-none text-[var(--ink)]">

@@ -108,7 +108,7 @@ export function PaletteDetailSheet({
           <span className="h-1 w-10 rounded-full bg-[var(--rule-strong)]" />
         </div>
 
-        <div className="sticky top-0 z-10 flex items-center justify-between bg-[var(--surface)]/95 px-5 pb-3 pt-3.5 backdrop-blur-sm">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-5 pb-3 pt-3.5">
           <div>
             <h2
               id="palette-detail-title"

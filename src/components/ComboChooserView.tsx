@@ -515,7 +515,7 @@ export function ComboChooserView({
 
   return (
     <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--paper)]/95 px-4 pb-3 backdrop-blur-md">
+      <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
         <button
           type="button"
           onClick={onRetake}
@@ -591,7 +591,7 @@ export function ComboChooserView({
                 }
               }}
               aria-pressed={wbPicking || Boolean(wbGains)}
-              className={`absolute right-3 top-3 z-30 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-colors ${
+              className={`absolute right-3 top-3 z-30 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                 wbPicking
                   ? "bg-[#f6f4ef] text-[#181816]"
                   : wbGains
@@ -615,7 +615,7 @@ export function ComboChooserView({
 
           {/* Hint badge before 2 pins or while picking WB */}
           {imgReady && (wbPicking || pins.length < 2) && (
-            <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/70 px-3.5 py-1.5 text-xs font-medium text-white/95 backdrop-blur-sm">
+            <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#12161f]/90 px-3.5 py-1.5 text-xs font-medium text-white">
               {wbPicking
                 ? "Tap a white tag or plain paper to balance light"
                 : pins.length === 0
@@ -627,7 +627,7 @@ export function ComboChooserView({
           {/* Floating Magnifier Loupe above finger while dragging a pin */}
           {draggingInfo && (
             <div
-              className="pointer-events-none absolute z-30 flex items-center gap-2 rounded-full bg-black/85 py-1 pl-1 pr-3 text-white shadow-xl backdrop-blur-md"
+              className="pointer-events-none absolute z-30 flex items-center gap-2 rounded-full bg-[#12161f] py-1 pl-1 pr-3 text-white shadow-xl"
               style={{
                 left: Math.max(76, Math.min(310, draggingInfo.left)),
                 top: Math.max(28, draggingInfo.top - 58),
