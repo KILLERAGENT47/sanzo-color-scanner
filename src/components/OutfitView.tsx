@@ -18,9 +18,12 @@ import {
 } from "lucide-react";
 import { BottomNav, type NavTab } from "@/components/BottomNav";
 import {
-  OutfitSilhouetteRow,
-  type SilhouetteItem,
-} from "@/components/OutfitSilhouette";
+  loadMannequinBody,
+  OutfitMannequin,
+  saveMannequinBody,
+  type MannequinBody,
+  type MannequinItem,
+} from "@/components/OutfitMannequin";
 import {
   POPULAR_COLOR_WORDS,
   searchSanzoColorsSmart,
@@ -98,6 +101,9 @@ export function OutfitView({
   const [colorQuery, setColorQuery] = useState("");
   const [sizeFilter, setSizeFilter] = useState<PaletteSize | "auto">("auto");
   const [rotations, setRotations] = useState<Record<number, number>>({});
+  const [mannequinBody, setMannequinBody] = useState<MannequinBody>(() =>
+    loadMannequinBody()
+  );
   const [justSavedId, setJustSavedId] = useState<number | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [ruleNotice, setRuleNotice] = useState<string | null>(null);
@@ -924,25 +930,55 @@ export function OutfitView({
             <h2 className="font-display text-2xl leading-none text-[var(--ink)]">
               Suggested combos
             </h2>
-            <div className="inline-flex rounded-full bg-[var(--paper-deep)] p-0.5">
-              {SIZE_FILTER_OPTIONS.map((opt) => {
-                const active = sizeFilter === opt;
-                return (
-                  <button
-                    key={String(opt)}
-                    type="button"
-                    onClick={() => setSizeFilter(opt)}
-                    aria-pressed={active}
-                    className={`tabular rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                      active
-                        ? "bg-[var(--ink)] text-[#f6f4ef]"
-                        : "text-[var(--ink-secondary)]"
-                    }`}
-                  >
-                    {opt === "auto" ? "Best" : `${opt} col`}
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div
+                role="group"
+                aria-label="Mannequin figure"
+                className="inline-flex rounded-full bg-[var(--paper-deep)] p-0.5"
+              >
+                {(["male", "female"] as const).map((option) => {
+                  const active = mannequinBody === option;
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => {
+                        void hapticTap("light");
+                        setMannequinBody(option);
+                        saveMannequinBody(option);
+                      }}
+                      aria-pressed={active}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        active
+                          ? "bg-[var(--ink)] text-white"
+                          : "text-[var(--ink-secondary)]"
+                      }`}
+                    >
+                      {option === "male" ? "Men" : "Women"}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="inline-flex rounded-full bg-[var(--paper-deep)] p-0.5">
+                {SIZE_FILTER_OPTIONS.map((opt) => {
+                  const active = sizeFilter === opt;
+                  return (
+                    <button
+                      key={String(opt)}
+                      type="button"
+                      onClick={() => setSizeFilter(opt)}
+                      aria-pressed={active}
+                      className={`tabular rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        active
+                          ? "bg-[var(--ink)] text-[#f6f4ef]"
+                          : "text-[var(--ink-secondary)]"
+                      }`}
+                    >
+                      {opt === "auto" ? "Best" : `${opt} col`}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
@@ -987,8 +1023,8 @@ export function OutfitView({
                     : buildRotatedAssignments(suggestion.palette, slots, rot);
                 const savedNow = justSavedId === suggestion.palette.id;
                 const canRotate = slots.filter((s) => !s.colorHex).length >= 2;
-                const silhouetteItems: SilhouetteItem[] = slots
-                  .map((slot) => {
+                const silhouetteItems: MannequinItem[] = slots
+                  .map<MannequinItem | null>((slot) => {
                     const c = resolved[slot.pieceId];
                     if (!c) return null;
                     return {
@@ -996,15 +1032,16 @@ export function OutfitView({
                       pieceId: slot.pieceId,
                       label: slot.label,
                       color: c,
+                      isLocked: Boolean(slot.colorHex),
                     };
                   })
-                  .filter((item): item is SilhouetteItem => Boolean(item));
+                  .filter((item): item is MannequinItem => item !== null);
                 const { suggestedMissingPiece } = suggestMissingPieceForPalette(
                   slots.map((s) => s.pieceId),
                   silhouetteItems.map((i) => i.color.hex),
                   suggestion.palette
                 );
-                const suggestedItem: SilhouetteItem | null =
+                const suggestedItem: MannequinItem | null =
                   suggestedMissingPiece
                     ? {
                         key: `missing-${suggestion.palette.id}`,
@@ -1084,11 +1121,12 @@ export function OutfitView({
                       </div>
                     </div>
 
-                    {/* Shaded SVG outfit silhouette strip (Quest B) */}
+                    {/* Dressed mannequin outfit preview (Men / Women) */}
                     <div className="mb-3">
-                      <OutfitSilhouetteRow
+                      <OutfitMannequin
                         items={silhouetteItems}
                         suggestedItem={suggestedItem}
+                        body={mannequinBody}
                         onSuggestedClick={
                           suggestedMissingPiece
                             ? () =>
