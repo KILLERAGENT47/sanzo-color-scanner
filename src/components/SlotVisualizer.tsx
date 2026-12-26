@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { analyzePaletteHarmony } from "@/lib/color-harmony";
 import { getReadableTextColor } from "@/lib/color-space";
 import { formatSlotOrdinal, MODE_CONFIG, SLOT_PROPORTIONS } from "@/lib/modes";
 import type { AppMode, Palette, SlotAssignment } from "@/lib/types";
@@ -14,8 +15,9 @@ interface SlotVisualizerProps {
 
 export function buildDefaultAssignment(palette: Palette): SlotAssignment {
   const slots: Record<string, number> = {};
-  palette.colors.forEach((c, idx) => {
-    slots[c.hex] = idx + 1;
+  const { proportions } = analyzePaletteHarmony(palette);
+  proportions.forEach((part, idx) => {
+    slots[part.color.hex] = idx + 1;
   });
   return { slots, itemTags: {} };
 }

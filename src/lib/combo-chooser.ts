@@ -257,6 +257,14 @@ export function findCombosFromPins(
       score += Math.min(16, diffL * 0.25);
     }
 
+    // 60-30-10 balance: reward palettes pairing a calm base with a controlled accent
+    const chromas = bestPalette.colors.map((c) =>
+      Math.hypot(c.labD50[1], c.labD50[2])
+    );
+    const minChroma = Math.min(...chromas);
+    const maxChroma = Math.max(...chromas);
+    if (minChroma <= 20 && maxChroma >= 24) score += 8;
+
     scored.push({
       id: `${bestPalette.id}-${orderedPins.map((p) => p.id).join("-")}`,
       rank: 0,
@@ -301,7 +309,7 @@ export function matchQualityLabel(deltaE: number): string {
 
 /**
  * Generates instant outfit recommendations when only 1 garment is pinned,
- * preferring authentic 2-colour and 3-colour Sanzo palettes containing its colour.
+ * preferring authentic 2-colour and 3-colour Sanzo palettes with clean contrast.
  */
 export function buildSinglePinSuggestions(
   pin: PinnedGarment,
@@ -321,8 +329,19 @@ export function buildSinglePinSuggestions(
 
     if (missingColors.length === 0) continue;
 
-    // Prefer crisp 2-colour and 3-colour outfits first (easiest to wear daily)
-    const sizeScore = palette.size === 2 ? 40 : palette.size === 3 ? 32 : 18;
+    // Prefer crisp 2-colour and 3-colour outfits with clear lightness contrast
+    const sizeScore = palette.size === 2 ? 38 : palette.size === 3 ? 32 : 18;
+    const lightnesses = palette.colors.map((c) => c.labD50[0]);
+    const contrastBonus = Math.min(
+      14,
+      (Math.max(...lightnesses) - Math.min(...lightnesses)) * 0.22
+    );
+    const chromas = palette.colors.map((c) =>
+      Math.hypot(c.labD50[1], c.labD50[2])
+    );
+    const balanceBonus =
+      Math.min(...chromas) <= 22 && Math.max(...chromas) >= 20 ? 5 : 0;
+
     candidates.push({
       id: `single-${palette.id}-${pin.id}`,
       rank: 0,
@@ -332,7 +351,9 @@ export function buildSinglePinSuggestions(
       suggestedMissingPiece,
       isExactMatch: true,
       matchedPinCount: 1,
-      score: Number((sizeScore - pin.deltaE * 0.4).toFixed(1)),
+      score: Number(
+        (sizeScore + contrastBonus + balanceBonus - pin.deltaE * 0.4).toFixed(1)
+      ),
     });
   }
 

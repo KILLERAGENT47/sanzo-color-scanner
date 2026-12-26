@@ -298,6 +298,21 @@ function assignPaletteToSlots(
   const pool = remainingPalette.length > 0 ? remainingPalette : palette.colors;
   const unlocked = slots.filter((s) => !result[s.pieceId]);
 
+  if (rotationOffset === 0 && unlocked.length > 1 && pool.length > 1) {
+    // Visual-weight placement: darkest/lowest-chroma anchors footwear & bottoms;
+    // cleaner/lighter colours sit near the face on tops.
+    const byAnchorWeight = [...pool].sort((a, b) => {
+      const scoreA = a.labD50[0] + Math.hypot(a.labD50[1], a.labD50[2]) * 0.35;
+      const scoreB = b.labD50[0] + Math.hypot(b.labD50[1], b.labD50[2]) * 0.35;
+      return scoreA - scoreB;
+    });
+    const slotsBottomUp = [...unlocked].sort((a, b) => b.layer - a.layer);
+    slotsBottomUp.forEach((slot, idx) => {
+      result[slot.pieceId] = byAnchorWeight[idx % byAnchorWeight.length];
+    });
+    return result;
+  }
+
   unlocked.forEach((slot, idx) => {
     result[slot.pieceId] = pool[(idx + rotationOffset) % pool.length];
   });

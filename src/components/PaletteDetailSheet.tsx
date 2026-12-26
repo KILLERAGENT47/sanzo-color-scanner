@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { buildDefaultAssignment, SlotVisualizer } from "@/components/SlotVisualizer";
+import { analyzePaletteHarmony } from "@/lib/color-harmony";
 import { exportPaletteCardPng } from "@/lib/export-card";
 import { hapticTap } from "@/lib/haptics";
 import { MODE_CONFIG } from "@/lib/modes";
@@ -53,6 +54,7 @@ export function PaletteDetailSheet({
   const [exportState, setExportState] = useState<"idle" | "done" | "error">("idle");
   const config = MODE_CONFIG[mode];
   const currentAssignment = slotAssignment ?? buildDefaultAssignment(palette);
+  const harmonyInfo = analyzePaletteHarmony(palette);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -162,6 +164,52 @@ export function PaletteDetailSheet({
             assignment={currentAssignment}
             onChange={(next) => onSaveSlotAssignment(palette.id, next)}
           />
+
+          <section
+            aria-label="Why this palette works"
+            className="rounded-[14px] bg-[var(--paper)] px-3.5 py-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="text-xs font-semibold text-[var(--ink)]">
+                Why it works
+              </span>
+              <span className="text-[11px] text-[var(--ink-secondary)]">
+                {harmonyInfo.summary}
+              </span>
+            </div>
+            <div
+              className="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full"
+              aria-label="Suggested wearing proportion"
+            >
+              {harmonyInfo.proportions.map((part) => (
+                <span
+                  key={part.color.hex}
+                  style={{
+                    width: `${part.percent}%`,
+                    backgroundColor: part.color.hex,
+                  }}
+                  title={`${part.role} ${part.percent}% — ${part.color.name}`}
+                />
+              ))}
+            </div>
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+              {harmonyInfo.proportions.map((part) => (
+                <span
+                  key={part.color.hex}
+                  className="inline-flex items-center gap-1 text-[10.5px] text-[var(--ink-muted)]"
+                >
+                  <span
+                    className="h-2 w-2 rounded-full border border-black/15"
+                    style={{ backgroundColor: part.color.hex }}
+                  />
+                  <span className="font-medium text-[var(--ink-secondary)]">
+                    {part.percent}%
+                  </span>
+                  {part.role}
+                </span>
+              ))}
+            </div>
+          </section>
 
           <div className="divide-y divide-[var(--rule)] border-t border-[var(--rule)]">
             {palette.colors.map((c) => {

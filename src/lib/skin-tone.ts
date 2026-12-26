@@ -37,7 +37,12 @@ export interface SkinEstimate {
   readonly suggestedUndertone: SkinUndertone;
 }
 
-export type SkinFitLabel = "Brightens you" | "Rich contrast" | "Warm glow" | null;
+export type SkinFitLabel =
+  | "Brightens you"
+  | "Rich contrast"
+  | "Warm glow"
+  | "Cool lift"
+  | null;
 
 export interface SkinPaletteFit {
   readonly score: number;
@@ -208,7 +213,7 @@ export function scorePaletteForSkin(
   profile: SkinToneProfile
 ): SkinPaletteFit {
   const swatch = getMonkSwatch(profile.mst);
-  const [skinL, skinA, skinB] = swatch.labD65;
+  const [skinL] = swatch.labD65;
   const depth = swatch.group;
   const undertone = profile.undertone;
 
@@ -216,75 +221,103 @@ export function scorePaletteForSkin(
   let minSkinDist = Infinity;
   let bestLumaLift = 0;
   let hasWarm = false;
+  let hasStrongWarmYellow = false;
   let hasCool = false;
   let hasTeal = false;
   let hasLilacOrPlum = false;
   let hasBurgundy = false;
-  let hasCrispLight = false;
+  let hasCoolWhite = false;
+  let hasWarmIvory = false;
   let hasRichDeep = false;
   let hasPreferredHue = false;
+  let hasHarshYellowGreen = false;
   let muddyCount = 0;
   let chromaSum = 0;
+  let warmChroma = 0;
+  let coolChroma = 0;
 
   for (const color of palette.colors) {
-    const [L, a, b] = getSanzoLabD65(color.hex, color.rgb);
+    const labD65 = getSanzoLabD65(color.hex, color.rgb);
+    const [L, a, b] = labD65;
     const chroma = Math.hypot(a, b);
-    const hue = (Math.atan2(b, a) * 180) / Math.PI;
-    const normHue = (hue + 360) % 360;
+    const normHue = ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
     const lightGap = Math.abs(L - skinL);
-    const skinDist = Math.hypot(L - skinL, a - skinA, b - skinB);
+    // Use true perceptual CIEDE2000 under D65 instead of Euclidean CIE76
+    const skinDist = deltaE2000D65(labD65, swatch.labD65);
 
     chromaSum += chroma;
     if (lightGap > maxLightGap) maxLightGap = lightGap;
     if (skinDist < minSkinDist) minSkinDist = skinDist;
     if (L > skinL && L - skinL > bestLumaLift) bestLumaLift = L - skinL;
-    if (skinDist < 17) muddyCount += 1;
+    if (skinDist < 12) muddyCount += 1;
 
-    if (b >= 18 && a >= -4) hasWarm = true;
-    if (b <= -14) hasCool = true;
-    if (a <= -18 && b <= 6 && L >= 25 && L <= 72) hasTeal = true;
+    if (b >= 18 && a >= -4) {
+      hasWarm = true;
+      warmChroma += chroma;
+    }
+    if (b >= 26 && a >= -4 && L >= 45 && L <= 88) {
+      hasStrongWarmYellow = true;
+    }
+    if (b <= -12) {
+      hasCool = true;
+      coolChroma += chroma;
+    }
+    if (a <= -18 && b <= 6 && L >= 25 && L <= 72) {
+      hasTeal = true;
+      coolChroma += chroma * 0.5;
+    }
     if (a >= 10 && b <= -6 && L >= 22 && L <= 78) hasLilacOrPlum = true;
     if (a >= 24 && b >= -10 && b <= 24 && L <= 45) hasBurgundy = true;
-    if (L >= 80 && chroma <= 32) hasCrispLight = true;
-    if (L <= 32 && chroma >= 10) hasRichDeep = true;
 
-    // Broadly favoured blue (220°-300° Lab) and warm red-orange (15°-75° Lab)
-    if ((normHue >= 220 && normHue <= 300) || (normHue >= 15 && normHue <= 75)) {
+    // Distinguish crisp cool white from warm cream/ivory
+    if (L >= 84 && chroma <= 12) hasCoolWhite = true;
+    else if (L >= 78 && b >= 10 && chroma <= 34) hasWarmIvory = true;
+
+    if (L <= 32 && chroma >= 8) hasRichDeep = true;
+
+    // Blue-teal to violet-blue (195°–305°) & warm red-orange (15°–75°), per Perrett (2021)
+    if ((normHue >= 195 && normHue <= 305) || (normHue >= 15 && normHue <= 75)) {
       hasPreferredHue = true;
+    }
+    // Empirically least-favoured bright yellow-green clothing band (~100°–132° Lab)
+    if (normHue >= 100 && normHue <= 132 && chroma >= 42) {
+      hasHarshYellowGreen = true;
     }
   }
 
   const avgChroma = chromaSum / palette.colors.length;
+  const hasAnyCrispLight = hasCoolWhite || hasWarmIvory;
   let score = 0;
 
-  // 1. Simultaneous contrast: clear lightness separation lifts skin clarity
-  if (maxLightGap >= 38) score += 28;
-  else if (maxLightGap >= 26) score += 18;
-  else if (maxLightGap >= 16) score += 8;
-  else score -= 12;
+  // 1. Simultaneous contrast: clear lightness separation lifts perceived clarity
+  if (maxLightGap >= 40) score += 28;
+  else if (maxLightGap >= 28) score += 18;
+  else if (maxLightGap >= 18) score += 8;
+  else score -= 14;
 
-  // 2. Avoid muddy tone-on-tone palettes that blend straight into skin
-  if (minSkinDist < 12) score -= 24;
-  else if (minSkinDist < 18) score -= 12;
-  else if (minSkinDist >= 26) score += 10;
+  // 2. Avoid muddy tone-on-tone palettes that blend into skin (CIEDE2000 D65)
+  if (minSkinDist < 9) score -= 24;
+  else if (minSkinDist < 14) score -= 12;
+  else if (minSkinDist >= 22) score += 10;
   score -= muddyCount * 8;
 
-  // 3. Depth-specific brightness anchors
+  // 3. Depth-specific brightness anchors (warm vs cool white respected)
   if (depth === "brown" || depth === "deep") {
-    if (hasCrispLight) score += 18;
-    if (bestLumaLift >= 30) score += 10;
-    if (avgChroma >= 28 && avgChroma <= 68) score += 10;
-    else if (avgChroma < 16) score -= 10; // dusty muted palettes flatten deeper skin
+    if (undertone === "cool" && hasCoolWhite) score += 20;
+    else if (undertone === "warm" && hasWarmIvory) score += 20;
+    else if (hasAnyCrispLight) score += 10;
+    if (bestLumaLift >= 32) score += 10;
+    if (avgChroma >= 28 && avgChroma <= 66) score += 10;
+    else if (avgChroma < 16) score -= 12;
   } else if (depth === "fair") {
-    if (hasRichDeep) score += 16;
+    if (hasRichDeep) score += 18;
     if (avgChroma >= 14 && avgChroma <= 48) score += 8;
   } else {
-    // wheatish
-    if (hasCrispLight || hasRichDeep) score += 12;
-    if (avgChroma >= 20 && avgChroma <= 62) score += 8;
+    if (hasAnyCrispLight || hasRichDeep) score += 12;
+    if (avgChroma >= 20 && avgChroma <= 60) score += 8;
   }
 
-  // 4. Undertone harmony & complementary lift
+  // 4. Undertone harmony, complementary lift, and clash penalties
   let undertoneHit = false;
   if (undertone === "warm") {
     if (hasWarm) {
@@ -292,24 +325,28 @@ export function scorePaletteForSkin(
       undertoneHit = true;
     }
     if (hasTeal) {
-      score += 12; // complementary blue-green lifts golden undertones
+      score += 12;
       undertoneHit = true;
     }
+    if (hasCool && !hasWarm && !hasWarmIvory) score -= 10;
   } else if (undertone === "cool") {
     if (hasCool) {
-      score += 15;
+      score += 16;
       undertoneHit = true;
     }
     if (hasBurgundy || hasLilacOrPlum) {
-      score += 10;
+      score += 12;
       undertoneHit = true;
     }
+    if (hasStrongWarmYellow) score -= 16;
+    else if (warmChroma > coolChroma * 1.4 && hasWarm) score -= 10;
   } else if (undertone === "olive") {
     if (hasTeal || hasLilacOrPlum || hasBurgundy) {
       score += 18;
       undertoneHit = true;
     }
-    if (hasCrispLight && hasWarm) score += 4;
+    if (hasWarmIvory && !hasHarshYellowGreen) score += 6;
+    if (hasHarshYellowGreen) score -= 14;
   } else {
     if (hasWarm && hasCool) {
       score += 14;
@@ -321,14 +358,24 @@ export function scorePaletteForSkin(
   }
 
   if (hasPreferredHue) score += 6;
+  if (hasHarshYellowGreen) score -= 10;
 
+  // Selective thresholds so only roughly the top 15–25% earn a badge
   let label: SkinFitLabel = null;
-  if (score >= 54 && (hasCrispLight || bestLumaLift >= 30) && (depth === "brown" || depth === "deep")) {
-    label = "Brightens you";
-  } else if (score >= 52 && maxLightGap >= 34 && minSkinDist >= 22) {
-    label = undertone === "warm" && hasWarm ? "Warm glow" : "Rich contrast";
-  } else if (score >= 48 && undertoneHit) {
-    label = undertone === "warm" && hasWarm ? "Warm glow" : "Brightens you";
+  if (score >= 76) {
+    if (undertone === "cool" && (hasCool || hasBurgundy || hasLilacOrPlum)) {
+      label = "Cool lift";
+    } else if (undertone === "warm" && hasWarm) {
+      label = hasWarmIvory && (depth === "brown" || depth === "deep")
+        ? "Brightens you"
+        : "Warm glow";
+    } else if (maxLightGap >= 38 && minSkinDist >= 20) {
+      label = depth === "fair" ? "Rich contrast" : "Brightens you";
+    } else if (undertoneHit) {
+      label = "Rich contrast";
+    }
+  } else if (score >= 68 && maxLightGap >= 42 && minSkinDist >= 22) {
+    label = depth === "fair" ? "Rich contrast" : "Brightens you";
   }
 
   return { score, label };

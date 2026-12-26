@@ -31,20 +31,34 @@ function clampGain(g: number): number {
   return Math.max(0.55, Math.min(1.85, g));
 }
 
+function srgbToLinear(channel: number): number {
+  const s = clampByte(channel) / 255;
+  return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+}
+
+function linearToSrgbByte(linear: number): number {
+  const c = Math.max(0, Math.min(1, linear));
+  const s = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+  return clampByte(s * 255);
+}
+
 /**
- * Computes conservative per-channel white-balance gains from a neutral/white reference patch
- * (for example, a white clothing care tag or plain paper in the same lighting).
- * Gains normalize the patch toward its mean luminance rather than hard-clipping to 255,
- * preserving fabric lightness while removing yellow/blue indoor colour casts.
+ * Computes conservative per-channel white-balance gains in linear sRGB from a
+ * neutral/white reference patch (von Kries-style scaling per IEC 61966-2-1).
+ * Operating in linear light avoids hue/saturation shifts under warm tungsten bulbs.
  */
 export function computeWhiteBalanceGains(refRgb: RGB): WhiteBalanceGains {
   const [r, g, b] = refRgb;
-  const mean = (r + g + b) / 3;
-  if (mean < 20) return [1, 1, 1];
+  if ((r + g + b) / 3 < 20) return [1, 1, 1];
+  const lr = srgbToLinear(r);
+  const lg = srgbToLinear(g);
+  const lb = srgbToLinear(b);
+  const mean = (lr + lg + lb) / 3;
+  if (mean <= 0.001) return [1, 1, 1];
   return [
-    clampGain(mean / Math.max(1, r)),
-    clampGain(mean / Math.max(1, g)),
-    clampGain(mean / Math.max(1, b)),
+    clampGain(mean / Math.max(0.001, lr)),
+    clampGain(mean / Math.max(0.001, lg)),
+    clampGain(mean / Math.max(0.001, lb)),
   ];
 }
 
@@ -54,9 +68,9 @@ export function applyWhiteBalance(
 ): RGB {
   if (!gains) return rgb;
   return [
-    clampByte(rgb[0] * gains[0]),
-    clampByte(rgb[1] * gains[1]),
-    clampByte(rgb[2] * gains[2]),
+    linearToSrgbByte(srgbToLinear(rgb[0]) * gains[0]),
+    linearToSrgbByte(srgbToLinear(rgb[1]) * gains[1]),
+    linearToSrgbByte(srgbToLinear(rgb[2]) * gains[2]),
   ];
 }
 
