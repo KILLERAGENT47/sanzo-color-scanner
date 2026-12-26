@@ -365,4 +365,44 @@ test.describe("One Drip mobile flows", () => {
     await page.reload();
     await expect(page.getByText("My skin: Brown · Warm")).toBeVisible();
   });
+
+  test("Skin tone Check photo opens live selfie camera with Flip and gallery fallback", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "mediaDevices", {
+        configurable: true,
+        value: {
+          getUserMedia: async () => {
+            const err = new Error("Permission denied");
+            err.name = "NotAllowedError";
+            throw err;
+          },
+        },
+      });
+    });
+
+    await page.goto("./");
+    await page.getByRole("button", { name: /Match my skin tone/i }).click();
+    await page.getByRole("tab", { name: "Check photo" }).click();
+    await page.getByRole("button", { name: "Open selfie camera" }).click();
+
+    await expect(page.getByText("Camera access denied")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Capture selfie photo" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Switch to rear camera" })
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Switch to rear camera" }).click();
+    await expect(
+      page.getByRole("button", { name: "Switch to selfie camera" })
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(
+      page.getByRole("button", { name: "Open selfie camera" })
+    ).toBeVisible();
+  });
 });

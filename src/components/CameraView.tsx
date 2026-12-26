@@ -1,7 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, ImagePlus, RefreshCw, X, Zap, ZapOff } from "lucide-react";
+import {
+  Camera,
+  ImagePlus,
+  RefreshCw,
+  SwitchCamera,
+  X,
+  Zap,
+  ZapOff,
+} from "lucide-react";
 import {
   classifyCameraError,
   isTorchSupported,
@@ -43,6 +51,9 @@ export function CameraView({
   const [cameraMode, setCameraMode] = useState<CameraCaptureMode>(
     allowComboMode ? initialMode : "single"
   );
+  const [facingMode, setFacingMode] = useState<"environment" | "user">(
+    "environment"
+  );
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [errorInfo, setErrorInfo] = useState<CameraErrorInfo | null>(null);
   const [torchSupported, setTorchSupported] = useState(false);
@@ -61,50 +72,53 @@ export function CameraView({
     setLiveReading(null);
   }, []);
 
-  const startCamera = useCallback(async () => {
-    stopStream();
-    setStatus("loading");
-    setErrorInfo(null);
-
-    if (
-      typeof navigator === "undefined" ||
-      !navigator.mediaDevices ||
-      typeof navigator.mediaDevices.getUserMedia !== "function"
-    ) {
-      setStatus("error");
-      setErrorInfo(classifyCameraError({ name: "NotSupportedError" }));
-      return;
-    }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: { ideal: "environment" },
-          width: { ideal: 1280 },
-          height: { ideal: 1280 },
-        },
-        audio: false,
-      });
-
-      streamRef.current = stream;
-      const track = stream.getVideoTracks()[0] ?? null;
-      trackRef.current = track;
-      setTorchSupported(isTorchSupported(track));
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
-      setStatus("ready");
-    } catch (err) {
+  const startCamera = useCallback(
+    async (mode: "environment" | "user") => {
       stopStream();
-      setStatus("error");
-      setErrorInfo(classifyCameraError(err));
-    }
-  }, [stopStream]);
+      setStatus("loading");
+      setErrorInfo(null);
+
+      if (
+        typeof navigator === "undefined" ||
+        !navigator.mediaDevices ||
+        typeof navigator.mediaDevices.getUserMedia !== "function"
+      ) {
+        setStatus("error");
+        setErrorInfo(classifyCameraError({ name: "NotSupportedError" }));
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: mode },
+            width: { ideal: 1280 },
+            height: { ideal: 1280 },
+          },
+          audio: false,
+        });
+
+        streamRef.current = stream;
+        const track = stream.getVideoTracks()[0] ?? null;
+        trackRef.current = track;
+        setTorchSupported(mode === "environment" && isTorchSupported(track));
+
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          await videoRef.current.play();
+        }
+        setStatus("ready");
+      } catch (err) {
+        stopStream();
+        setStatus("error");
+        setErrorInfo(classifyCameraError(err));
+      }
+    },
+    [stopStream]
+  );
 
   useEffect(() => {
-    void startCamera();
+    void startCamera(facingMode);
     const handlePageHide = () => stopStream();
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -119,7 +133,7 @@ export function CameraView({
       window.removeEventListener("keydown", handleKeyDown);
       stopStream();
     };
-  }, [startCamera, stopStream, onClose]);
+  }, [facingMode, startCamera, stopStream, onClose]);
 
   // Live throttled viewfinder HEX + closest Sanzo colour name (every 350ms)
   useEffect(() => {
@@ -187,6 +201,10 @@ export function CameraView({
     canvas.height = Math.round(video.videoHeight * scale);
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    if (facingMode === "user") {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
     const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
@@ -212,8 +230,8 @@ export function CameraView({
         muted
         autoPlay
         className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${
-          status === "ready" ? "opacity-100" : "opacity-0"
-        }`}
+          facingMode === "user" ? "scale-x-[-1]" : ""
+        } ${status === "ready" ? "opacity-100" : "opacity-0"}`}
       />
 
       <header className="safe-top relative z-10 flex items-center justify-between px-4 pb-3">
@@ -308,7 +326,9 @@ export function CameraView({
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10">
               <Camera className="h-6 w-6 text-white/80" strokeWidth={1.5} />
             </div>
-            <p className="text-sm text-white/80">Opening rear camera...</p>
+            <p className="text-sm text-white/80">
+              Opening {facingMode === "user" ? "selfie" : "rear"} camera...
+            </p>
           </div>
         )}
 
@@ -368,7 +388,7 @@ export function CameraView({
               </button>
               <button
                 type="button"
-                onClick={() => void startCamera()}
+                onClick={() => void startCamera(facingMode)}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-white/10 px-4 text-sm font-medium text-white transition-colors hover:bg-white/15"
               >
                 <RefreshCw className="h-4 w-4" strokeWidth={1.6} />
@@ -442,7 +462,23 @@ export function CameraView({
               <span className="h-full w-full rounded-full bg-white" />
             </button>
 
-            <div className="h-12 w-12" aria-hidden="true" />
+            <button
+              type="button"
+              onClick={() => {
+                void hapticTap("light");
+                setFacingMode((prev) =>
+                  prev === "environment" ? "user" : "environment"
+                );
+              }}
+              aria-label={
+                facingMode === "environment"
+                  ? "Switch to selfie camera"
+                  : "Switch to rear camera"
+              }
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70"
+            >
+              <SwitchCamera className="h-5 w-5" strokeWidth={1.6} />
+            </button>
           </div>
         </footer>
       )}

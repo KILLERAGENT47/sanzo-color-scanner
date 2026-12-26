@@ -1,7 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Camera, ImagePlus, RotateCcw, Sun, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Camera,
+  ImagePlus,
+  RefreshCw,
+  RotateCcw,
+  Sun,
+  SwitchCamera,
+  X,
+} from "lucide-react";
+import {
+  classifyCameraError,
+  stopMediaStream,
+  type CameraErrorInfo,
+} from "@/lib/camera";
 import { hapticTap } from "@/lib/haptics";
 import {
   computeWhiteBalanceGains,
@@ -70,8 +83,9 @@ export function SkinToneSheet({
   onClear,
   onSaveAndBrowse,
 }: SkinToneSheetProps) {
-  const selfieInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
+  const liveVideoRef = useRef<HTMLVideoElement | null>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const imageDataRef = useRef<{
     data: Uint8ClampedArray;
@@ -92,7 +106,14 @@ export function SkinToneSheet({
     initialProfile?.hueAngle
   );
 
-  // Ephemeral photo state — cleared whenever the sheet closes, never persisted
+  // Ephemeral selfie camera & photo state — never uploaded or stored
+  const [liveCameraOpen, setLiveCameraOpen] = useState(false);
+  const [facingMode, setFacingMode] = useState<"user" | "environment">("user");
+  const [cameraStatus, setCameraStatus] = useState<"loading" | "ready" | "error">(
+    "loading"
+  );
+  const [cameraError, setCameraError] = useState<CameraErrorInfo | null>(null);
+
   const [photoSrc, setPhotoSrc] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [tapPoint, setTapPoint] = useState<{ x: number; y: number } | null>(null);
@@ -101,8 +122,75 @@ export function SkinToneSheet({
   const [wbPicking, setWbPicking] = useState(false);
   const [wbGains, setWbGains] = useState<WhiteBalanceGains | null>(null);
 
+  const stopLiveCamera = useCallback(() => {
+    stopMediaStream(cameraStreamRef.current);
+    cameraStreamRef.current = null;
+    if (liveVideoRef.current) {
+      liveVideoRef.current.srcObject = null;
+    }
+  }, []);
+
+  const startLiveCamera = useCallback(
+    async (mode: "user" | "environment") => {
+      stopLiveCamera();
+      setCameraStatus("loading");
+      setCameraError(null);
+      setPhotoError(null);
+
+      if (
+        typeof navigator === "undefined" ||
+        !navigator.mediaDevices ||
+        typeof navigator.mediaDevices.getUserMedia !== "function"
+      ) {
+        setCameraStatus("error");
+        setCameraError(classifyCameraError({ name: "NotSupportedError" }));
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: mode },
+            width: { ideal: 960 },
+            height: { ideal: 960 },
+          },
+          audio: false,
+        });
+        cameraStreamRef.current = stream;
+        if (liveVideoRef.current) {
+          liveVideoRef.current.srcObject = stream;
+          await liveVideoRef.current.play();
+        }
+        setCameraStatus("ready");
+      } catch (err) {
+        stopLiveCamera();
+        setCameraStatus("error");
+        setCameraError(classifyCameraError(err));
+      }
+    },
+    [stopLiveCamera]
+  );
+
+  useEffect(() => {
+    if (!open || !liveCameraOpen || tab !== "photo") {
+      stopLiveCamera();
+      return;
+    }
+    void startLiveCamera(facingMode);
+    const onPageHide = () => stopLiveCamera();
+    window.addEventListener("pagehide", onPageHide);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      stopLiveCamera();
+    };
+  }, [open, liveCameraOpen, tab, facingMode, startLiveCamera, stopLiveCamera]);
+
   useEffect(() => {
     if (!open) {
+      stopLiveCamera();
+      setLiveCameraOpen(false);
+      setFacingMode("user");
+      setCameraError(null);
       setPhotoSrc(null);
       setPhotoError(null);
       setTapPoint(null);
@@ -119,16 +207,19 @@ export function SkinToneSheet({
     setIta(initialProfile?.ita);
     setHueAngle(initialProfile?.hueAngle);
     setTab("manual");
-  }, [open, initialProfile]);
+  }, [open, initialProfile, stopLiveCamera]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        stopLiveCamera();
+        onClose();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open, onClose, stopLiveCamera]);
 
   if (!open) return null;
 
@@ -237,7 +328,42 @@ export function SkinToneSheet({
     applySampleAt(x, y, wbGains);
   };
 
+  const captureSelfieFrame = () => {
+    const video = liveVideoRef.current;
+    if (!video || video.videoWidth === 0 || video.videoHeight === 0) return;
+
+    void hapticTap("medium");
+    const maxDim = 960;
+    const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    // Mirror captured front-camera frame to match what the user saw in the preview
+    if (facingMode === "user") {
+      ctx.translate(canvas.width, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+    stopLiveCamera();
+    setLiveCameraOpen(false);
+    setPhotoSrc(dataUrl);
+    setPhotoError(null);
+    setTapPoint(null);
+    setSampledHex(null);
+    setSampleHint(null);
+    setWbPicking(false);
+    setWbGains(null);
+    imageDataRef.current = null;
+  };
+
   const resetPhoto = () => {
+    stopLiveCamera();
+    setLiveCameraOpen(false);
     setPhotoSrc(null);
     setPhotoError(null);
     setTapPoint(null);
@@ -251,20 +377,14 @@ export function SkinToneSheet({
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 sm:items-center sm:p-4"
-      onClick={onClose}
+      onClick={() => {
+        stopLiveCamera();
+        onClose();
+      }}
       role="dialog"
       aria-modal="true"
       aria-label="My skin tone"
     >
-      <input
-        ref={selfieInputRef}
-        type="file"
-        accept="image/*"
-        capture="user"
-        onChange={handleFile}
-        className="hidden"
-        aria-hidden="true"
-      />
       <input
         ref={galleryInputRef}
         type="file"
@@ -289,7 +409,10 @@ export function SkinToneSheet({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => {
+              stopLiveCamera();
+              onClose();
+            }}
             aria-label="Close skin tone sheet"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] hover:opacity-80"
           >
@@ -436,20 +559,144 @@ export function SkinToneSheet({
             </>
           ) : (
             <div className="space-y-3">
-              {!photoSrc ? (
+              {!photoSrc && liveCameraOpen ? (
+                <div className="space-y-2.5">
+                  <div className="relative aspect-[3/4] max-h-80 w-full overflow-hidden rounded-[18px] bg-[#181816]">
+                    <video
+                      ref={liveVideoRef}
+                      playsInline
+                      muted
+                      autoPlay
+                      className={`h-full w-full object-cover transition-opacity duration-200 ${
+                        facingMode === "user" ? "scale-x-[-1]" : ""
+                      } ${cameraStatus === "ready" ? "opacity-100" : "opacity-0"}`}
+                    />
+
+                    {cameraStatus === "ready" && (
+                      <>
+                        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center p-4">
+                          <div
+                            aria-hidden="true"
+                            className="h-48 w-36 rounded-[50%] border-[1.5px] border-dashed border-white/75 shadow-[0_0_0_9999px_rgba(0,0,0,0.28)]"
+                          />
+                        </div>
+                        <span className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/55 px-3 py-1 text-[11px] font-medium text-white/95 backdrop-blur-sm">
+                          {facingMode === "user"
+                            ? "Face a window in daylight"
+                            : "Point at inner forearm in daylight"}
+                        </span>
+                      </>
+                    )}
+
+                    {cameraStatus === "loading" && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white/80">
+                        <Camera className="h-6 w-6" strokeWidth={1.5} />
+                        <span className="text-xs">
+                          Opening {facingMode === "user" ? "selfie" : "rear"} camera...
+                        </span>
+                      </div>
+                    )}
+
+                    {cameraStatus === "error" && cameraError && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 p-5 text-center text-white">
+                        <Camera className="h-6 w-6 text-white/75" strokeWidth={1.5} />
+                        <div className="text-sm font-semibold">
+                          {cameraError.title}
+                        </div>
+                        <p className="max-w-[26ch] text-[11px] leading-relaxed text-white/75">
+                          {cameraError.message}
+                        </p>
+                        <div className="mt-1 flex flex-wrap justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void startLiveCamera(facingMode)}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/15 px-3.5 text-xs font-medium text-white hover:bg-white/25"
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.7} />
+                            Try again
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              stopLiveCamera();
+                              setLiveCameraOpen(false);
+                              galleryInputRef.current?.click();
+                            }}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#f6f4ef] px-3.5 text-xs font-medium text-[#181816]"
+                          >
+                            <ImagePlus className="h-3.5 w-3.5" strokeWidth={1.7} />
+                            Pick a photo
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between px-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopLiveCamera();
+                        setLiveCameraOpen(false);
+                      }}
+                      className="inline-flex h-10 items-center justify-center rounded-full bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink-secondary)] shadow-[var(--shadow-card)] hover:text-[var(--ink)]"
+                    >
+                      Cancel
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={captureSelfieFrame}
+                      disabled={cameraStatus !== "ready"}
+                      aria-label="Capture selfie photo"
+                      className="flex h-14 w-14 items-center justify-center rounded-full border-[3px] border-[var(--ink)] bg-[var(--surface)] p-1 transition-transform active:scale-95 disabled:opacity-40"
+                    >
+                      <span className="h-full w-full rounded-full bg-[var(--ink)]" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void hapticTap("light");
+                        setFacingMode((prev) =>
+                          prev === "user" ? "environment" : "user"
+                        );
+                      }}
+                      aria-label={
+                        facingMode === "user"
+                          ? "Switch to rear camera"
+                          : "Switch to selfie camera"
+                      }
+                      className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[var(--surface)] px-3.5 text-xs font-medium text-[var(--ink)] shadow-[var(--shadow-card)] hover:bg-[var(--surface-subtle)]"
+                    >
+                      <SwitchCamera className="h-4 w-4" strokeWidth={1.7} />
+                      Flip
+                    </button>
+                  </div>
+
+                  <p className="text-center text-[10.5px] text-[var(--ink-muted)]">
+                    On-device only · Your photo is never uploaded or saved
+                  </p>
+                </div>
+              ) : !photoSrc ? (
                 <div className="card-surface space-y-3 rounded-[16px] p-4 text-center">
                   <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
-                    Take or pick a daylight photo, then tap your cheek or inner
-                    forearm. Best beside a window without yellow bulbs.
+                    Open your selfie camera or pick a daylight photo, then tap
+                    your cheek or inner forearm. Best beside a window without
+                    yellow bulbs.
                   </p>
                   <div className="flex flex-col gap-2">
                     <button
                       type="button"
-                      onClick={() => selfieInputRef.current?.click()}
+                      onClick={() => {
+                        void hapticTap("light");
+                        setFacingMode("user");
+                        setLiveCameraOpen(true);
+                      }}
                       className="flex h-11 w-full items-center justify-center gap-2 rounded-[12px] bg-[var(--ink)] text-xs font-medium text-[#f6f4ef] hover:opacity-90"
                     >
                       <Camera className="h-4 w-4" strokeWidth={1.7} />
-                      Take selfie / arm photo
+                      Open selfie camera
                     </button>
                     <button
                       type="button"
