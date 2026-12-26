@@ -6,13 +6,30 @@ import { BottomNav, type NavTab } from "@/components/BottomNav";
 import { PaletteDetailSheet } from "@/components/PaletteDetailSheet";
 import { SWATCH_FAMILIES } from "@/lib/modes";
 import { browsePalettes } from "@/lib/palette-index";
-import type { AppMode, Palette, PaletteSize, SlotAssignment } from "@/lib/types";
+import {
+  formatSkinProfileLabel,
+  getDepthGroup,
+  getMonkSwatch,
+  getSkinStyleGuide,
+  sortPalettesForSkin,
+  type SkinPaletteFit,
+} from "@/lib/skin-tone";
+import type {
+  AppMode,
+  Palette,
+  PaletteSize,
+  SkinToneProfile,
+  SlotAssignment,
+} from "@/lib/types";
 
 interface BrowseViewProps {
   mode: AppMode;
   initialFavoritesOnly?: boolean;
+  initialForMySkin?: boolean;
   favoriteIds: readonly number[];
   ownedHexes?: ReadonlySet<string>;
+  skinProfile?: SkinToneProfile | null;
+  onOpenSkinTone?: () => void;
   onToggleFavorite: (id: number) => void;
   slotAssignments: Record<number, SlotAssignment>;
   onSaveSlotAssignment: (paletteId: number, next: SlotAssignment) => void;
@@ -27,8 +44,11 @@ const PAGE_STEP = 36;
 export function BrowseView({
   mode,
   initialFavoritesOnly = false,
+  initialForMySkin = false,
   favoriteIds,
   ownedHexes,
+  skinProfile = null,
+  onOpenSkinTone,
   onToggleFavorite,
   slotAssignments,
   onSaveSlotAssignment,
@@ -40,10 +60,14 @@ export function BrowseView({
   const [swatch, setSwatch] = useState<number | "all">("all");
   const [query, setQuery] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(initialFavoritesOnly);
+  const [forMySkin, setForMySkin] = useState(
+    Boolean(initialForMySkin && skinProfile)
+  );
   const [visibleCount, setVisibleCount] = useState(PAGE_STEP);
   const [activePalette, setActivePalette] = useState<Palette | null>(null);
 
   const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+  const skinActive = Boolean(forMySkin && skinProfile);
 
   const filtered = useMemo(
     () =>
@@ -57,7 +81,24 @@ export function BrowseView({
     [size, swatch, query, favoritesOnly, favSet]
   );
 
-  const shown = filtered.slice(0, visibleCount);
+  const rankedItems = useMemo<
+    readonly { palette: Palette; fit: SkinPaletteFit | null }[]
+  >(() => {
+    if (skinActive && skinProfile) {
+      return sortPalettesForSkin(filtered, skinProfile);
+    }
+    return filtered.map((palette) => ({ palette, fit: null }));
+  }, [filtered, skinActive, skinProfile]);
+
+  const skinGuide = useMemo(
+    () =>
+      skinProfile
+        ? getSkinStyleGuide(getDepthGroup(skinProfile.mst), skinProfile.undertone)
+        : null,
+    [skinProfile]
+  );
+
+  const shown = rankedItems.slice(0, visibleCount);
 
   return (
     <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
@@ -121,6 +162,28 @@ export function BrowseView({
 
           {/* Single sleek horizontal filter strip */}
           <div className="no-scrollbar mt-2.5 flex items-center gap-2 overflow-x-auto pb-0.5">
+            {skinProfile && (
+              <button
+                type="button"
+                onClick={() => {
+                  setForMySkin((prev) => !prev);
+                  setVisibleCount(PAGE_STEP);
+                }}
+                aria-pressed={skinActive}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                  skinActive
+                    ? "bg-[var(--ink)] text-[#f6f4ef]"
+                    : "bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-card)] hover:bg-[var(--surface-subtle)]"
+                }`}
+              >
+                <span
+                  className="h-3 w-3 rounded-full border border-black/15"
+                  style={{ backgroundColor: getMonkSwatch(skinProfile.mst).hex }}
+                />
+                For my skin
+              </button>
+            )}
+
             <div className="inline-flex shrink-0 rounded-full bg-[var(--paper-deep)] p-0.5">
               {SIZE_FILTERS.map((s) => {
                 const active = size === s;
@@ -175,6 +238,34 @@ export function BrowseView({
       </header>
 
       <main className="pb-tab-bar mx-auto w-full max-w-2xl flex-1 px-4 pt-4">
+        {skinActive && skinProfile && skinGuide && (
+          <div className="mb-3 flex items-start justify-between gap-3 rounded-[14px] bg-[var(--surface)] px-3.5 py-2.5 shadow-[var(--shadow-card)]">
+            <div className="flex min-w-0 items-start gap-2.5">
+              <span
+                className="mt-0.5 h-5 w-5 shrink-0 rounded-full border border-black/15"
+                style={{ backgroundColor: getMonkSwatch(skinProfile.mst).hex }}
+              />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-[var(--ink)]">
+                  Best for {formatSkinProfileLabel(skinProfile)}
+                </div>
+                <p className="mt-0.5 text-[11px] leading-snug text-[var(--ink-secondary)]">
+                  Top picks near your face: {skinGuide.tops.slice(0, 4).join(", ")}.
+                </p>
+              </div>
+            </div>
+            {onOpenSkinTone && (
+              <button
+                type="button"
+                onClick={onOpenSkinTone}
+                className="shrink-0 text-[11px] font-medium text-[var(--ink)] underline underline-offset-2"
+              >
+                Edit
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="mb-3 flex items-baseline justify-between px-0.5">
           <h1 className="tabular text-xs font-medium text-[var(--ink-secondary)]">
             {filtered.length}{" "}
@@ -230,7 +321,7 @@ export function BrowseView({
           <>
             {/* Compact 2-column gallery grid on mobile — like flipping through the real pocket book */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {shown.map((palette) => {
+              {shown.map(({ palette, fit }) => {
                 const isFav = favSet.has(palette.id);
                 const ownedCount = ownedHexes
                   ? palette.colors.filter((c) => ownedHexes.has(c.hex)).length
@@ -258,11 +349,15 @@ export function BrowseView({
                             title={`${c.name} (${c.hex.toUpperCase()})`}
                           />
                         ))}
-                        {ownedCount > 0 && (
+                        {ownedCount > 0 ? (
                           <span className="tabular absolute left-1.5 top-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white">
                             {ownedCount}/{palette.size} own
                           </span>
-                        )}
+                        ) : fit?.label ? (
+                          <span className="absolute left-1.5 top-1.5 rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white">
+                            {fit.label}
+                          </span>
+                        ) : null}
                       </div>
                     </button>
 

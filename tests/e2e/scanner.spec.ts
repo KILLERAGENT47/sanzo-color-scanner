@@ -301,10 +301,10 @@ test.describe("One Drip mobile flows", () => {
       buffer: pngBuffer,
     });
 
-    await expect(page.getByText("Combo Chooser")).toBeVisible();
     await expect(
       page.getByText("Tap each garment to drop pins (1, 2, 3...)")
     ).toBeVisible();
+    await expect(page.getByText("Combo Chooser", { exact: true })).toBeVisible();
     const img = page.getByAltText("Captured garments for combo matching");
     await expect(img).toBeVisible();
     const box = await img.boundingBox();
@@ -340,5 +340,29 @@ test.describe("One Drip mobile flows", () => {
     await page.getByRole("button", { name: /No\. 1$/i }).first().click();
     await page.getByRole("button", { name: "Try this palette in Outfit Builder" }).click();
     await expect(page.getByText("Create outfit")).toBeVisible();
+  });
+
+  test("Skin tone picker saves locally, shows brightening guide, and ranks Browse palettes", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    await page.getByRole("button", { name: /Match my skin tone/i }).click();
+    await expect(page.getByRole("dialog", { name: "My skin tone" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Shade 6, Brown" }).click();
+    await page.getByRole("button", { name: /^Warm /i }).click();
+    await expect(page.getByText("Brown · Warm")).toBeVisible();
+    await expect(page.getByText("Cream / ivory", { exact: true })).toBeVisible();
+    await expect(page.getByText("Peacock teal", { exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "See matching combos" }).click();
+    await expect(page.getByRole("button", { name: "For my skin" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await expect(page.getByText("Best for Brown · Warm")).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByText("My skin: Brown · Warm")).toBeVisible();
   });
 });

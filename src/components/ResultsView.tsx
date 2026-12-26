@@ -6,11 +6,18 @@ import { PaletteDetailSheet } from "@/components/PaletteDetailSheet";
 import { findNearestColorWithPaletteSize } from "@/lib/color-matcher";
 import { getReadableTextColor } from "@/lib/color-space";
 import { filterPalettesByColorsAndSize } from "@/lib/palette-index";
+import {
+  formatSkinProfileLabel,
+  getMonkSwatch,
+  sortPalettesForSkin,
+  type SkinPaletteFit,
+} from "@/lib/skin-tone";
 import type {
   AppMode,
   Palette,
   PaletteSize,
   SanzoColor,
+  SkinToneProfile,
   SlotAssignment,
 } from "@/lib/types";
 
@@ -21,6 +28,8 @@ interface ResultsViewProps {
   mode: AppMode;
   favoriteIds: readonly number[];
   ownedHexes?: ReadonlySet<string>;
+  skinProfile?: SkinToneProfile | null;
+  onOpenSkinTone?: () => void;
   onToggleFavorite: (id: number) => void;
   slotAssignments: Record<number, SlotAssignment>;
   onSaveSlotAssignment: (paletteId: number, next: SlotAssignment) => void;
@@ -41,6 +50,8 @@ export function ResultsView({
   mode,
   favoriteIds,
   ownedHexes,
+  skinProfile = null,
+  onOpenSkinTone,
   onToggleFavorite,
   slotAssignments,
   onSaveSlotAssignment,
@@ -53,6 +64,7 @@ export function ResultsView({
 }: ResultsViewProps) {
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
   const [activePalette, setActivePalette] = useState<Palette | null>(null);
+  const [sortBySkin, setSortBySkin] = useState(Boolean(skinProfile));
 
   const favSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
   const activeHexes = useMemo(
@@ -73,6 +85,14 @@ export function ResultsView({
     () => filterPalettesByColorsAndSize(activeHexes, size),
     [activeHexes, size]
   );
+  const rankedPalettes = useMemo<
+    readonly { palette: Palette; fit: SkinPaletteFit | null }[]
+  >(() => {
+    if (sortBySkin && skinProfile) {
+      return sortPalettesForSkin(palettes, skinProfile);
+    }
+    return palettes.map((palette) => ({ palette, fit: null }));
+  }, [palettes, sortBySkin, skinProfile]);
   const fallback = useMemo(
     () =>
       palettes.length === 0
@@ -145,7 +165,7 @@ export function ResultsView({
             </button>
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-2">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
             <div
               className="inline-flex shrink-0 rounded-full bg-[var(--paper-deep)] p-0.5"
               role="group"
@@ -172,13 +192,44 @@ export function ResultsView({
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={onScanAnother}
-              className="shrink-0 whitespace-nowrap text-xs font-medium text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink)]"
-            >
-              Scan again
-            </button>
+            <div className="flex items-center gap-2.5">
+              {skinProfile ? (
+                <button
+                  type="button"
+                  onClick={() => setSortBySkin((prev) => !prev)}
+                  aria-pressed={sortBySkin}
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    sortBySkin
+                      ? "bg-[var(--ink)] text-[#f6f4ef]"
+                      : "bg-[var(--surface)] text-[var(--ink-secondary)] shadow-[var(--shadow-card)]"
+                  }`}
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full border border-black/15"
+                    style={{ backgroundColor: getMonkSwatch(skinProfile.mst).hex }}
+                  />
+                  {sortBySkin ? "For my skin" : formatSkinProfileLabel(skinProfile)}
+                </button>
+              ) : (
+                onOpenSkinTone && (
+                  <button
+                    type="button"
+                    onClick={onOpenSkinTone}
+                    className="shrink-0 whitespace-nowrap text-[11px] font-medium text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink)]"
+                  >
+                    Match skin
+                  </button>
+                )
+              )}
+
+              <button
+                type="button"
+                onClick={onScanAnother}
+                className="shrink-0 whitespace-nowrap text-xs font-medium text-[var(--ink-secondary)] underline underline-offset-4 hover:text-[var(--ink)]"
+              >
+                Scan again
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -222,7 +273,7 @@ export function ResultsView({
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {palettes.map((palette) => {
+            {rankedPalettes.map(({ palette, fit }) => {
               const isFav = favSet.has(palette.id);
               return (
                 <article
@@ -272,7 +323,7 @@ export function ResultsView({
 
                   {/* Clean plate footer */}
                   <div className="flex items-center justify-between px-4 pb-2 pt-3">
-                    <div className="flex items-baseline gap-2">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                       <span className="font-display tabular text-[22px] leading-none text-[var(--ink)]">
                         No. {palette.id}
                       </span>
@@ -282,6 +333,11 @@ export function ResultsView({
                           ? `${palette.colors.filter((c) => ownedHexes.has(c.hex)).length}/${palette.size} owned`
                           : `${palette.size} colours`}
                       </span>
+                      {fit?.label && (
+                        <span className="rounded-full bg-[var(--paper)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink)]">
+                          {fit.label}
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-2">
                       <button

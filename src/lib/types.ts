@@ -118,3 +118,19 @@ export interface SavedOutfit {
   }[];
   readonly createdAt: number;
 }
+
+export type SkinUndertone = "warm" | "cool" | "neutral" | "olive";
+
+export type SkinDepthGroup = "fair" | "wheatish" | "brown" | "deep";
+
+export interface SkinToneProfile {
+  /** Monk Skin Tone index (1..10) */
+  readonly mst: number;
+  readonly undertone: SkinUndertone;
+  readonly source: "manual" | "photo";
+  /** Stored only as a colorimetric summary; photos are never saved */
+  readonly ita?: number;
+  readonly hueAngle?: number;
+  readonly updatedAt: number;
+}
+

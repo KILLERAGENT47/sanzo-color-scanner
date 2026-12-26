@@ -39,3 +39,26 @@ OR OTHER DEALINGS IN THE SOFTWARE.
   `src/data/colors.json` file (58.8 KB).
 - Combination IDs and colour names are preserved exactly as published in the
   source dataset.
+
+## Skin Tone Scale & Research References
+
+### Monk Skin Tone (MST) Scale (`src/data/monk-scale.json`)
+
+- Source: https://skintone.google/get-started
+- Citation: Monk, Ellis. "Monk Skin Tone Scale," 2019 (developed in partnership with Google).
+- Licence: Creative Commons Attribution 4.0 International (CC BY 4.0) —
+  https://creativecommons.org/licenses/by/4.0/
+
+### Colourimetry Formulas & Styling References
+
+- Individual Typology Angle (ITA°): Chardon, A., Cretois, I., & Hourseau, C. (1991);
+  Del Bino, S., & Bernerd, F. (2013) (CIE D65 `L*`, `b*`).
+- 2D skin lightness & hue angle (`L*`, `h*`): Thong, W., Joniak, P., & Xiang, A. (2023),
+  *Beyond Skin Tone: A Multidimensional Measure of Apparent Skin Color*, ICCV 2023
+  (https://github.com/SonyResearch/apparent_skincolor, Apache-2.0).
+- Perceptual clothing colour studies: Perrett, D. I., & Sprengelmeyer, R. (2021),
+  *i-Perception* (PMC8597069, CC BY 4.0); Indian adult skin colorimetry clusters:
+  *J. Indian Prosthodontic Society* (2024, PMC11614129).
+- Styling guides in `src/data/skin-tone-guides.json` are separate everyday colour-science
+  recommendations and never alter or fabricate Sanzo Wada's 348 authentic combinations.
+

@@ -1,8 +1,10 @@
 import { getColorByHex, getPaletteById } from "./palette-index";
+import { isValidUndertone } from "./skin-tone";
 import type {
   AppMode,
   RecentScanEntry,
   SavedOutfit,
+  SkinToneProfile,
   SlotAssignment,
   WardrobeItem,
 } from "./types";
@@ -13,6 +15,7 @@ const RECENTS_KEY = "sanzo_recent_scans_v1";
 const SLOTS_KEY = "sanzo_slot_assignments_v1";
 const WARDROBE_KEY = "sanzo_wardrobe_v1";
 const OUTFITS_KEY = "sanzo_saved_outfits_v1";
+const SKIN_PROFILE_KEY = "sanzo_skin_profile_v1";
 
 const MAX_RECENTS = 12;
 const MAX_SLOT_RECORDS = 50;
@@ -273,12 +276,50 @@ export function removeSavedOutfit(
   return next;
 }
 
+function isValidSkinProfile(value: unknown): value is SkinToneProfile {
+  if (!value || typeof value !== "object") return false;
+  const p = value as Partial<SkinToneProfile>;
+  return (
+    typeof p.mst === "number" &&
+    Number.isInteger(p.mst) &&
+    p.mst >= 1 &&
+    p.mst <= 10 &&
+    isValidUndertone(p.undertone) &&
+    (p.source === "manual" || p.source === "photo") &&
+    typeof p.updatedAt === "number" &&
+    Number.isFinite(p.updatedAt) &&
+    (p.ita === undefined || (typeof p.ita === "number" && Number.isFinite(p.ita))) &&
+    (p.hueAngle === undefined ||
+      (typeof p.hueAngle === "number" && Number.isFinite(p.hueAngle)))
+  );
+}
+
+export function loadSkinProfile(): SkinToneProfile | null {
+  const saved = readStorage<unknown>(SKIN_PROFILE_KEY, null);
+  return isValidSkinProfile(saved) ? saved : null;
+}
+
+export function saveSkinProfile(profile: SkinToneProfile): void {
+  if (!isValidSkinProfile(profile)) return;
+  writeStorage(SKIN_PROFILE_KEY, profile);
+}
+
+export function clearSkinProfile(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(SKIN_PROFILE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export interface BackupPayload {
   readonly version: 1;
   readonly exportedAt: string;
   readonly favorites: readonly number[];
   readonly wardrobe: readonly WardrobeItem[];
   readonly outfits: readonly SavedOutfit[];
+  readonly skinProfile?: SkinToneProfile | null;
 }
 
 export function exportBackupJson(): string {
@@ -288,13 +329,14 @@ export function exportBackupJson(): string {
     favorites: loadFavorites(),
     wardrobe: loadWardrobeItems(),
     outfits: loadSavedOutfits(),
+    skinProfile: loadSkinProfile(),
   };
   return JSON.stringify(payload, null, 2);
 }
 
 /**
  * Validates and restores a local JSON backup into localStorage.
- * Every palette ID and colour HEX is verified against the authentic Sanzo dataset.
+ * Every palette ID, colour HEX, and optional skin profile is verified against bundled data.
  */
 export function importBackupJson(raw: string): {
   ok: boolean;
@@ -302,6 +344,7 @@ export function importBackupJson(raw: string): {
   favorites?: number[];
   wardrobe?: WardrobeItem[];
   outfits?: SavedOutfit[];
+  skinProfile?: SkinToneProfile | null;
 } {
   let parsed: unknown;
   try {
@@ -316,7 +359,8 @@ export function importBackupJson(raw: string): {
   if (
     !Array.isArray(obj.favorites) &&
     !Array.isArray(obj.wardrobe) &&
-    !Array.isArray(obj.outfits)
+    !Array.isArray(obj.outfits) &&
+    !isValidSkinProfile(obj.skinProfile)
   ) {
     return { ok: false, error: "No Sanzo saved data found in this file." };
   }
@@ -375,14 +419,27 @@ export function importBackupJson(raw: string): {
         .slice(0, MAX_SAVED_OUTFITS)
     : loadSavedOutfits();
 
+  const nextSkinProfile =
+    obj.skinProfile === null
+      ? null
+      : isValidSkinProfile(obj.skinProfile)
+        ? obj.skinProfile
+        : loadSkinProfile();
+
   writeStorage(FAVORITES_KEY, nextFavorites);
   writeStorage(WARDROBE_KEY, nextWardrobe);
   writeStorage(OUTFITS_KEY, nextOutfits);
+  if (nextSkinProfile) {
+    writeStorage(SKIN_PROFILE_KEY, nextSkinProfile);
+  } else if (obj.skinProfile === null) {
+    clearSkinProfile();
+  }
 
   return {
     ok: true,
     favorites: nextFavorites,
     wardrobe: nextWardrobe,
     outfits: nextOutfits,
+    skinProfile: nextSkinProfile,
   };
 }

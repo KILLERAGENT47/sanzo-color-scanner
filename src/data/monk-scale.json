@@ -1,0 +1,12 @@
+[
+  { "id": 1, "label": "Monk 1", "hex": "#f6ede4", "group": "fair" },
+  { "id": 2, "label": "Monk 2", "hex": "#f3e7db", "group": "fair" },
+  { "id": 3, "label": "Monk 3", "hex": "#f7ead0", "group": "fair" },
+  { "id": 4, "label": "Monk 4", "hex": "#eadaba", "group": "wheatish" },
+  { "id": 5, "label": "Monk 5", "hex": "#d7bd96", "group": "wheatish" },
+  { "id": 6, "label": "Monk 6", "hex": "#a07e56", "group": "brown" },
+  { "id": 7, "label": "Monk 7", "hex": "#825c43", "group": "brown" },
+  { "id": 8, "label": "Monk 8", "hex": "#604134", "group": "deep" },
+  { "id": 9, "label": "Monk 9", "hex": "#3a312a", "group": "deep" },
+  { "id": 10, "label": "Monk 10", "hex": "#292420", "group": "deep" }
+]

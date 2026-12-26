@@ -20,6 +20,21 @@ export function srgbToLabD50(rgb: RGB): Lab {
   return [lab.coords[0] ?? 0, lab.coords[1] ?? 0, lab.coords[2] ?? 0];
 }
 
+/**
+ * Converts 8-bit sRGB [0..255] into CIELAB under CIE D65 (daylight),
+ * matching skin colorimetry standards (ITA°, Sony AI L* and h*).
+ */
+export function srgbToLabD65(rgb: RGB): Lab {
+  const color = new Color("srgb", [
+    clampByte(rgb[0]) / 255,
+    clampByte(rgb[1]) / 255,
+    clampByte(rgb[2]) / 255,
+  ]);
+  const lab = color.to("lab-d65");
+  return [lab.coords[0] ?? 0, lab.coords[1] ?? 0, lab.coords[2] ?? 0];
+}
+
+
 export function rgbToHex(rgb: RGB): string {
   const toHex = (n: number) => clampByte(n).toString(16).padStart(2, "0");
   return `#${toHex(rgb[0])}${toHex(rgb[1])}${toHex(rgb[2])}`.toLowerCase();

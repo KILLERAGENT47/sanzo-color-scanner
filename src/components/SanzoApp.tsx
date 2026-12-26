@@ -17,12 +17,15 @@ import { findClosestColors } from "@/lib/color-matcher";
 import { hapticTap } from "@/lib/haptics";
 import { sortPiecesByWearingOrder } from "@/lib/outfits";
 import { getColorByHex, getPaletteById } from "@/lib/palette-index";
+import { formatSkinProfileLabel, getMonkSwatch } from "@/lib/skin-tone";
 import {
   addRecentScan,
   addWardrobeItem,
+  clearSkinProfile,
   loadFavorites,
   loadRecentScans,
   loadSavedOutfits,
+  loadSkinProfile,
   loadSlotAssignments,
   loadWardrobeItems,
   removeSavedOutfit,
@@ -30,6 +33,7 @@ import {
   renameSavedOutfit,
   saveAppMode,
   saveOutfit,
+  saveSkinProfile,
   saveSlotAssignment,
   toggleFavoriteId,
 } from "@/lib/storage";
@@ -54,6 +58,7 @@ import type {
   SampledColorResult,
   SanzoColor,
   SavedOutfit,
+  SkinToneProfile,
   SlotAssignment,
   WardrobeItem,
 } from "@/lib/types";
@@ -69,6 +74,10 @@ const ComboChooserView = dynamic(
 const OutfitView = dynamic(
   () => import("@/components/OutfitView").then((m) => m.OutfitView),
   { loading: () => <TabViewSkeleton variant="outfit" activeTab="outfit" /> }
+);
+const SkinToneSheet = dynamic(
+  () => import("@/components/SkinToneSheet").then((m) => m.SkinToneSheet),
+  { ssr: false }
 );
 const WardrobeView = dynamic(
   () => import("@/components/WardrobeView").then((m) => m.WardrobeView),
@@ -112,6 +121,9 @@ export function SanzoApp() {
     Record<number, SlotAssignment>
   >({});
   const [browseFavoritesOnly, setBrowseFavoritesOnly] = useState(false);
+  const [browseForMySkin, setBrowseForMySkin] = useState(false);
+  const [skinProfile, setSkinProfile] = useState<SkinToneProfile | null>(null);
+  const [skinSheetOpen, setSkinSheetOpen] = useState(false);
   const [featuredIdx, setFeaturedIdx] = useState(0);
 
   const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -130,6 +142,7 @@ export function SanzoApp() {
   const stateRef = useRef({
     step,
     searchOpen,
+    skinSheetOpen,
     sampled: Boolean(sampled),
     outfitSubView,
     outfitReturnPieceId,
@@ -138,6 +151,7 @@ export function SanzoApp() {
   stateRef.current = {
     step,
     searchOpen,
+    skinSheetOpen,
     sampled: Boolean(sampled),
     outfitSubView,
     outfitReturnPieceId,
@@ -165,6 +179,7 @@ export function SanzoApp() {
     setWardrobeItems(loadWardrobeItems());
     setSavedOutfits(loadSavedOutfits());
     setSlotAssignments(loadSlotAssignments());
+    setSkinProfile(loadSkinProfile());
   }, []);
 
   // Android hardware back button walks cleanly back through screens instead of exiting
@@ -174,6 +189,10 @@ export function SanzoApp() {
     try {
       handlePromise = CapApp.addListener("backButton", () => {
         const cur = stateRef.current;
+        if (cur.skinSheetOpen) {
+          setSkinSheetOpen(false);
+          return;
+        }
         if (cur.searchOpen) {
           setSearchOpen(false);
           setSearchTarget("base");
@@ -345,10 +364,36 @@ export function SanzoApp() {
     favorites: number[];
     wardrobe: WardrobeItem[];
     outfits: SavedOutfit[];
+    skinProfile?: SkinToneProfile | null;
   }) => {
     setFavoriteIds(data.favorites);
     setWardrobeItems(data.wardrobe);
     setSavedOutfits(data.outfits);
+    if (data.skinProfile !== undefined) {
+      setSkinProfile(data.skinProfile);
+    }
+  };
+
+  const handleSaveSkinProfile = (profile: SkinToneProfile) => {
+    saveSkinProfile(profile);
+    setSkinProfile(profile);
+    setSkinSheetOpen(false);
+  };
+
+  const handleClearSkinProfile = () => {
+    clearSkinProfile();
+    setSkinProfile(null);
+    setBrowseForMySkin(false);
+    setSkinSheetOpen(false);
+  };
+
+  const handleSaveAndBrowseSkin = (profile: SkinToneProfile) => {
+    saveSkinProfile(profile);
+    setSkinProfile(profile);
+    setBrowseFavoritesOnly(false);
+    setBrowseForMySkin(true);
+    setSkinSheetOpen(false);
+    setStep("browse");
   };
 
   const handleThemeChange = (nextTheme: ThemeId) => {
@@ -401,12 +446,14 @@ export function SanzoApp() {
       setStep("home");
     } else if (tab === "browse") {
       setBrowseFavoritesOnly(false);
+      setBrowseForMySkin(false);
       setStep("browse");
     } else if (tab === "outfit") {
       setOutfitSubView("home");
       setStep("outfit");
     } else if (tab === "saved") {
       setBrowseFavoritesOnly(true);
+      setBrowseForMySkin(false);
       setStep("browse");
     } else {
       setStep("wardrobe");
@@ -608,6 +655,78 @@ export function SanzoApp() {
               </button>
             </div>
 
+            <div className="mt-4">
+              {skinProfile ? (
+                <div className="card-surface flex items-center justify-between gap-2 rounded-[14px] px-3.5 py-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void hapticTap("light");
+                      setSkinSheetOpen(true);
+                    }}
+                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                  >
+                    <span
+                      className="h-7 w-7 shrink-0 rounded-full border border-black/15"
+                      style={{
+                        backgroundColor: getMonkSwatch(skinProfile.mst).hex,
+                      }}
+                    />
+                    <div className="min-w-0">
+                      <div className="truncate text-xs font-semibold text-[var(--ink)]">
+                        My skin: {formatSkinProfileLabel(skinProfile)}
+                      </div>
+                      <div className="text-[10.5px] text-[var(--ink-muted)]">
+                        Shade {skinProfile.mst} · Tap to edit
+                      </div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBrowseFavoritesOnly(false);
+                      setBrowseForMySkin(true);
+                      setStep("browse");
+                    }}
+                    className="shrink-0 rounded-full bg-[var(--paper)] px-3 py-1.5 text-[11px] font-semibold text-[var(--ink)] hover:bg-[var(--paper-deep)]"
+                  >
+                    Best looks
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void hapticTap("light");
+                    setSkinSheetOpen(true);
+                  }}
+                  className="card-surface flex w-full items-center justify-between gap-3 rounded-[14px] px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--surface-subtle)]"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="flex shrink-0 -space-x-1.5"
+                    >
+                      <span className="h-5 w-5 rounded-full border border-white bg-[#eadaba]" />
+                      <span className="h-5 w-5 rounded-full border border-white bg-[#a07e56]" />
+                      <span className="h-5 w-5 rounded-full border border-white bg-[#604134]" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[var(--ink)]">
+                        Match my skin tone
+                      </div>
+                      <div className="truncate text-[10.5px] text-[var(--ink-muted)]">
+                        See colours that make your skin look bright
+                      </div>
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-[11px] font-semibold text-[var(--ink)]">
+                    Set up
+                  </span>
+                </button>
+              )}
+            </div>
+
             {recents.length > 0 && (
               <section aria-label="Recent colours" className="mt-7">
                 <div className="mb-2.5 flex items-baseline justify-between px-0.5">
@@ -766,6 +885,8 @@ export function SanzoApp() {
           mode={mode}
           favoriteIds={favoriteIds}
           ownedHexes={ownedHexes}
+          skinProfile={skinProfile}
+          onOpenSkinTone={() => setSkinSheetOpen(true)}
           onToggleFavorite={handleToggleFavorite}
           slotAssignments={slotAssignments}
           onSaveSlotAssignment={handleSaveSlotAssignment}
@@ -783,10 +904,14 @@ export function SanzoApp() {
 
       {step === "browse" && (
         <BrowseView
+          key={`${browseFavoritesOnly ? "fav" : "all"}-${browseForMySkin ? "skin" : "std"}`}
           mode={mode}
           initialFavoritesOnly={browseFavoritesOnly}
+          initialForMySkin={browseForMySkin}
           favoriteIds={favoriteIds}
           ownedHexes={ownedHexes}
+          skinProfile={skinProfile}
+          onOpenSkinTone={() => setSkinSheetOpen(true)}
           onToggleFavorite={handleToggleFavorite}
           slotAssignments={slotAssignments}
           onSaveSlotAssignment={handleSaveSlotAssignment}
@@ -826,6 +951,8 @@ export function SanzoApp() {
           savedCount={favoriteIds.length}
           theme={theme}
           onThemeChange={handleThemeChange}
+          skinProfile={skinProfile}
+          onOpenSkinTone={() => setSkinSheetOpen(true)}
           onAddItem={handleAddWardrobeItem}
           onRemoveItem={handleRemoveWardrobeItem}
           onExploreColor={(color, tag) => {
@@ -849,6 +976,17 @@ export function SanzoApp() {
         }}
         onSelectColor={handleSearchColorSelected}
       />
+
+      {skinSheetOpen && (
+        <SkinToneSheet
+          open={skinSheetOpen}
+          initialProfile={skinProfile}
+          onClose={() => setSkinSheetOpen(false)}
+          onSave={handleSaveSkinProfile}
+          onClear={handleClearSkinProfile}
+          onSaveAndBrowse={handleSaveAndBrowseSkin}
+        />
+      )}
     </>
   );
 }

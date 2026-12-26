@@ -1,0 +1,122 @@
+{
+  "fair": {
+    "warm": {
+      "title": "Fair · Warm",
+      "brightenTip": "Soft cream, peach, and mid-tone blues add warmth and gentle contrast so your face looks fresh instead of washed out.",
+      "tops": ["Ivory / cream", "Peach & coral", "Teal", "Olive green", "Warm navy", "Terracotta"],
+      "bottoms": ["Dark indigo jeans", "Espresso brown", "Warm charcoal", "Camel chinos", "Olive trousers"],
+      "avoidNearFace": ["Stark icy white", "Pale beige matching skin", "Electric neon"]
+    },
+    "cool": {
+      "title": "Fair · Cool",
+      "brightenTip": "Crisp darker tones like navy, burgundy, and slate blue frame fair skin clearly and bring out a healthy rosy tone.",
+      "tops": ["Crisp white", "Navy blue", "Burgundy / wine", "Slate blue", "Emerald green", "Soft rose"],
+      "bottoms": ["Charcoal trousers", "Black jeans", "Deep indigo", "Cool grey", "Stone grey"],
+      "avoidNearFace": ["Yellow-orange", "Pale nude/camel", "Mustard yellow"]
+    },
+    "neutral": {
+      "title": "Fair · Neutral",
+      "brightenTip": "Rich mid-tones with gentle depth—navy, dusty blue, forest green, and soft coral—give clean contrast without overpowering you.",
+      "tops": ["Off-white", "Navy", "Forest green", "Soft coral", "Steel blue", "Plum"],
+      "bottoms": ["Dark denim", "Charcoal", "Dark olive", "Chocolate brown", "Black"],
+      "avoidNearFace": ["Beige too close to skin", "Harsh neon shades"]
+    },
+    "olive": {
+      "title": "Fair · Olive",
+      "brightenTip": "Balanced, slightly softened shades like muted teal, burgundy, and lilac cancel greyish casts and brighten your complexion.",
+      "tops": ["Muted teal", "Burgundy", "Soft lilac", "Warm cream", "Deep plum", "Forest green"],
+      "bottoms": ["Charcoal", "Dark indigo", "Deep olive", "Black", "Espresso"],
+      "avoidNearFace": ["Orange-heavy yellow", "Icy pastel blue", "Flat khaki"]
+    }
+  },
+  "wheatish": {
+    "warm": {
+      "title": "Wheatish · Warm",
+      "brightenTip": "Earthy jewel tones and warm off-white make golden undertones glow instead of flattening into tan fabrics.",
+      "tops": ["Ivory / off-white", "Teal & turquoise", "Rust / terracotta", "Mustard", "Coral", "Forest green"],
+      "bottoms": ["Deep navy", "Dark charcoal", "Espresso brown", "Black jeans", "Cream / ecru"],
+      "avoidNearFace": ["Sand or beige matching skin", "Icy grey", "Washed-out pastel pink"]
+    },
+    "cool": {
+      "title": "Wheatish · Cool",
+      "brightenTip": "Clear blues, berries, and crisp white create clean separation that lifts your skin and keeps it looking bright.",
+      "tops": ["Crisp white", "Royal / cobalt blue", "Berry / wine", "Emerald", "Soft lilac", "Deep navy"],
+      "bottoms": ["Black", "Charcoal", "Dark indigo", "Cool stone grey", "Deep navy"],
+      "avoidNearFace": ["Muddy tan / khaki", "Heavy orange", "Dull mustard"]
+    },
+    "neutral": {
+      "title": "Wheatish · Neutral",
+      "brightenTip": "You can wear both warm and cool—aim for shades clearly lighter or darker than your skin so your face pops.",
+      "tops": ["Ivory", "Teal", "Cobalt blue", "Coral red", "Burgundy", "Pine green"],
+      "bottoms": ["Dark indigo", "Charcoal", "Black", "Dark olive", "Off-white chinos"],
+      "avoidNearFace": ["Skin-toned beige", "Dusty greige", "Very pale yellow"]
+    },
+    "olive": {
+      "title": "Wheatish · Olive",
+      "brightenTip": "Soft lilac, deep teal, and burgundy neutralize yellow-green dullness and make olive skin look clear and bright.",
+      "tops": ["Deep teal", "Soft lilac", "Burgundy / plum", "Earthy rose", "Forest green", "Off-white"],
+      "bottoms": ["Black", "Dark navy", "Charcoal", "Deep chocolate", "Dark olive"],
+      "avoidNearFace": ["Yellow-green", "Flat khaki/tan", "Bright safety orange"]
+    }
+  },
+  "brown": {
+    "warm": {
+      "title": "Brown · Warm",
+      "brightenTip": "Bright ivory, rich marigold, peacock teal, and cobalt create crisp contrast that lights up warm brown skin.",
+      "tops": ["Cream / ivory", "Peacock teal", "Mustard / marigold", "Cobalt blue", "Coral / brick red", "Wine / maroon"],
+      "bottoms": ["Deep indigo jeans", "Black", "Charcoal", "Dark olive", "Crisp ecru / off-white"],
+      "avoidNearFace": ["Flat beige / khaki", "Dusty mauve", "Pale muddy grey"]
+    },
+    "cool": {
+      "title": "Brown · Cool",
+      "brightenTip": "Crisp white, sapphire blue, emerald, and berry reds stand out sharply against brown skin for an instantly bright look.",
+      "tops": ["Crisp white", "Royal / sapphire blue", "Emerald green", "Magenta / berry", "Deep plum", "Soft lilac"],
+      "bottoms": ["Black", "Dark charcoal", "Deep navy", "Crisp white / stone", "Slate grey"],
+      "avoidNearFace": ["Orange-tan", "Flat beige", "Dull camel"]
+    },
+    "neutral": {
+      "title": "Brown · Neutral",
+      "brightenTip": "Both ivory and crisp white work near your face—pair them with rich jewel tones like teal, burgundy, and royal blue.",
+      "tops": ["Ivory or white", "Teal", "Royal blue", "Burgundy / wine", "Coral", "Rich emerald"],
+      "bottoms": ["Black", "Deep indigo", "Charcoal", "Dark olive", "Ecru / off-white"],
+      "avoidNearFace": ["Beige close to skin depth", "Muted greige", "Dusty brown-grey"]
+    },
+    "olive": {
+      "title": "Brown · Olive",
+      "brightenTip": "Plum, soft lilac, teal, and deep burgundy cancel grey/green undertones so brown olive skin looks vibrant and radiant.",
+      "tops": ["Peacock teal", "Burgundy / wine", "Soft lilac", "Deep plum", "Forest green", "Warm ivory"],
+      "bottoms": ["Black", "Deep navy", "Charcoal", "Espresso", "Off-white"],
+      "avoidNearFace": ["Flat khaki", "Lime / olive-yellow", "Ashy pale grey"]
+    }
+  },
+  "deep": {
+    "warm": {
+      "title": "Deep · Warm",
+      "brightenTip": "Rich saturated colours—saffron, cobalt, crimson, emerald, and crisp cream—create striking contrast that brings out natural radiance.",
+      "tops": ["Crisp cream / ivory", "Cobalt blue", "Saffron / gold", "Crimson / coral red", "Emerald", "Bright terracotta"],
+      "bottoms": ["Black", "Deep navy", "Crisp cream / off-white", "Rich chocolate", "Charcoal"],
+      "avoidNearFace": ["Dusty washed-out pastels", "Dull grey-beige", "Muddy taupe"]
+    },
+    "cool": {
+      "title": "Deep · Cool",
+      "brightenTip": "Clean bright white, electric royal blue, fuchsia, emerald, and ruby red deliver bold contrast and luminous balance.",
+      "tops": ["Crisp white", "Royal blue", "Fuchsia / magenta", "Ruby red", "Emerald", "Violet / plum"],
+      "bottoms": ["Black", "Deep navy", "Crisp white", "Cool charcoal", "Slate"],
+      "avoidNearFace": ["Muted dusty beige", "Chalky pale grey", "Dull olive-brown"]
+    },
+    "neutral": {
+      "title": "Deep · Neutral",
+      "brightenTip": "Strong light shades (ivory, white) and vivid jewel tones (cobalt, emerald, magenta, gold) both shine against deep skin.",
+      "tops": ["Crisp white or ivory", "Cobalt blue", "Emerald green", "Magenta", "Gold / mustard", "Rich crimson"],
+      "bottoms": ["Black", "Deep navy", "Off-white / cream", "Charcoal", "Chocolate brown"],
+      "avoidNearFace": ["Pale muddy pastels", "Flat greige", "Low-contrast grey-brown"]
+    },
+    "olive": {
+      "title": "Deep · Olive",
+      "brightenTip": "Jewel teal, deep violet, berry red, and bright ivory create crisp separation and warm clarity on deep olive skin.",
+      "tops": ["Bright ivory", "Rich teal", "Deep violet / plum", "Berry / wine", "Emerald", "Soft lilac"],
+      "bottoms": ["Black", "Deep navy", "Cream / off-white", "Charcoal", "Deep espresso"],
+      "avoidNearFace": ["Dusty khaki", "Ashy pale grey", "Muddy yellow-brown"]
+    }
+  }
+}

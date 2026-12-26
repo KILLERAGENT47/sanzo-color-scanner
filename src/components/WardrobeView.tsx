@@ -11,15 +11,23 @@ import {
   OUTFIT_GROUPS,
 } from "@/lib/outfits";
 import { getColorByHex } from "@/lib/palette-index";
+import { formatSkinProfileLabel, getMonkSwatch } from "@/lib/skin-tone";
 import { exportBackupJson, importBackupJson } from "@/lib/storage";
 import { SANZO_THEMES, type ThemeId } from "@/lib/themes";
-import type { SavedOutfit, SanzoColor, WardrobeItem } from "@/lib/types";
+import type {
+  SavedOutfit,
+  SanzoColor,
+  SkinToneProfile,
+  WardrobeItem,
+} from "@/lib/types";
 
 interface WardrobeViewProps {
   items: readonly WardrobeItem[];
   savedCount: number;
   theme?: ThemeId;
   onThemeChange?: (theme: ThemeId) => void;
+  skinProfile?: SkinToneProfile | null;
+  onOpenSkinTone?: () => void;
   onAddItem: (input: { label: string; colorHex: string; tag?: string }) => void;
   onRemoveItem: (id: string) => void;
   onExploreColor: (color: SanzoColor, tag?: string) => void;
@@ -27,6 +35,7 @@ interface WardrobeViewProps {
     favorites: number[];
     wardrobe: WardrobeItem[];
     outfits: SavedOutfit[];
+    skinProfile?: SkinToneProfile | null;
   }) => void;
   onSwitchTab: (tab: NavTab) => void;
 }
@@ -36,6 +45,8 @@ export function WardrobeView({
   savedCount,
   theme = "washi",
   onThemeChange,
+  skinProfile = null,
+  onOpenSkinTone,
   onAddItem,
   onRemoveItem,
   onExploreColor,
@@ -114,6 +125,7 @@ export function WardrobeView({
         favorites: res.favorites ?? [],
         wardrobe: res.wardrobe ?? [],
         outfits: res.outfits ?? [],
+        ...(res.skinProfile !== undefined ? { skinProfile: res.skinProfile } : {}),
       });
       void hapticTap("medium");
       setBackupNotice({
@@ -371,6 +383,46 @@ export function WardrobeView({
                 </div>
               );
             })}
+          </section>
+        )}
+
+        {onOpenSkinTone && (
+          <section
+            aria-label="My skin tone"
+            className="card-surface rounded-[18px] p-4"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                void hapticTap("light");
+                onOpenSkinTone();
+              }}
+              className="flex w-full items-center justify-between gap-3 text-left"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span
+                  className="h-9 w-9 shrink-0 rounded-full border border-black/15"
+                  style={{
+                    backgroundColor: skinProfile
+                      ? getMonkSwatch(skinProfile.mst).hex
+                      : "#a07e56",
+                  }}
+                />
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[var(--ink)]">
+                    My skin tone
+                  </div>
+                  <div className="truncate text-[11px] text-[var(--ink-muted)]">
+                    {skinProfile
+                      ? `${formatSkinProfileLabel(skinProfile)} · Shade ${skinProfile.mst}`
+                      : "Set shade to see colours that brighten you"}
+                  </div>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-full bg-[var(--paper)] px-3 py-1.5 text-[11px] font-medium text-[var(--ink)]">
+                {skinProfile ? "Edit" : "Set up"}
+              </span>
+            </button>
           </section>
         )}
 
