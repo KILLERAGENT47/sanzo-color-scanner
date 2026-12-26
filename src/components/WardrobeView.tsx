@@ -5,8 +5,11 @@ import { Download, Plus, Shirt, Sparkles, Trash2, Upload } from "lucide-react";
 import { BottomNav, type NavTab } from "@/components/BottomNav";
 import { ManualSearchSheet } from "@/components/ManualSearchSheet";
 import { hapticTap } from "@/lib/haptics";
-import { MODE_CONFIG } from "@/lib/modes";
-import { findWardrobeGapSuggestions } from "@/lib/outfits";
+import {
+  findWardrobeGapSuggestions,
+  OUTFIT_CATEGORIES,
+  OUTFIT_GROUPS,
+} from "@/lib/outfits";
 import { getColorByHex } from "@/lib/palette-index";
 import { exportBackupJson, importBackupJson } from "@/lib/storage";
 import { SANZO_THEMES, type ThemeId } from "@/lib/themes";
@@ -28,8 +31,6 @@ interface WardrobeViewProps {
   onSwitchTab: (tab: NavTab) => void;
 }
 
-const GARMENT_TAGS = MODE_CONFIG.wardrobe.tags;
-
 export function WardrobeView({
   items,
   savedCount,
@@ -43,7 +44,7 @@ export function WardrobeView({
 }: WardrobeViewProps) {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [label, setLabel] = useState("");
-  const [tag, setTag] = useState<string>("Top");
+  const [tag, setTag] = useState<string>("T-shirt");
   const [selectedColor, setSelectedColor] = useState<SanzoColor | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [formOpen, setFormOpen] = useState(items.length === 0);
@@ -144,7 +145,7 @@ export function WardrobeView({
               Wardrobe
             </h1>
             <p className="mt-1 truncate text-xs text-[var(--ink-muted)]">
-              Text-only list · tags owned palettes
+              Save clothes you own to spot matching outfits
             </p>
           </div>
           <button
@@ -182,35 +183,45 @@ export function WardrobeView({
               />
             </div>
 
-            <div>
+            <div className="space-y-2.5">
               <span className="text-xs font-medium text-[var(--ink-secondary)]">
-                Type
+                Clothing type
               </span>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {GARMENT_TAGS.map((t) => {
-                  const active = tag === t;
-                  return (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setTag(t)}
-                      aria-pressed={active}
-                      className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-                        active
-                          ? "bg-[var(--ink)] text-[#f6f4ef]"
-                          : "bg-[var(--paper)] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  );
-                })}
-              </div>
+              {OUTFIT_GROUPS.map((group) => {
+                const cats = OUTFIT_CATEGORIES.filter((c) => c.group === group);
+                return (
+                  <div key={group} className="space-y-1.5">
+                    <span className="block text-[10.5px] font-medium text-[var(--ink-muted)]">
+                      {group}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {cats.map((cat) => {
+                        const active = tag === cat.label;
+                        return (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => setTag(cat.label)}
+                            aria-pressed={active}
+                            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                              active
+                                ? "bg-[var(--ink)] text-[#f6f4ef]"
+                                : "bg-[var(--paper)] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+                            }`}
+                          >
+                            {cat.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
             <div>
               <span className="text-xs font-medium text-[var(--ink-secondary)]">
-                Dictionary colour
+                Colour
               </span>
               <button
                 type="button"
@@ -232,7 +243,7 @@ export function WardrobeView({
                   </span>
                 ) : (
                   <span className="text-sm text-[var(--ink-muted)]">
-                    Choose a Sanzo colour
+                    Pick a colour
                   </span>
                 )}
                 <span className="text-xs font-medium text-[var(--ink)]">
@@ -246,7 +257,7 @@ export function WardrobeView({
               disabled={!canSave}
               className="h-11 w-full rounded-[12px] bg-[var(--ink)] text-sm font-medium text-[#f6f4ef] transition-opacity hover:opacity-90 disabled:opacity-40"
             >
-              Save to wardrobe
+              Save item
             </button>
           </form>
         )}

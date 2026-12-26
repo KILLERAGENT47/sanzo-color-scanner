@@ -105,7 +105,7 @@ export function ColorMatchSheet({
               3 closest colours
             </h2>
             <span className="tabular text-xs text-[var(--ink-muted)]">
-              Lower score = closer match
+              Tap to choose
             </span>
           </div>
 
@@ -133,11 +133,13 @@ export function ColorMatchSheet({
                       {match.color.name}
                     </div>
                     <div className="tabular mt-0.5 text-xs text-[var(--ink-secondary)]">
-                      {match.color.hex.toUpperCase()} · ΔE{" "}
-                      {match.deltaE.toFixed(1)} · {match.confidenceLabel}
+                      {match.color.hex.toUpperCase()} · {match.confidenceLabel}
                     </div>
                     <div className="tabular mt-0.5 text-[11px] text-[var(--ink-muted)]">
-                      {match.color.combinations.length} book combinations
+                      {match.color.combinations.length}{" "}
+                      {match.color.combinations.length === 1
+                        ? "outfit combo"
+                        : "outfit combos"}
                     </div>
                   </div>
                   <span

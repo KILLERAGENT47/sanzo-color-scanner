@@ -215,10 +215,7 @@ export function SizeSelector({
                       Try nearby{" "}
                       <strong className="font-medium text-[var(--ink)]">
                         {fallback.color.name}
-                      </strong>{" "}
-                      <span className="tabular text-[var(--ink-muted)]">
-                        (ΔE {fallback.deltaE.toFixed(1)})
-                      </span>
+                      </strong>
                     </span>
                     <span className="shrink-0 font-medium text-[var(--ink)]">
                       View

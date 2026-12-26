@@ -20,8 +20,10 @@ import {
 import { findClosestColors } from "@/lib/color-matcher";
 import { getReadableTextColor } from "@/lib/color-space";
 import {
+  buildSinglePinSuggestions,
   findCombosFromPins,
   guessDefaultPieceForTap,
+  matchQualityLabel,
   MAX_COMBO_PINS,
   type ComboRecommendation,
   type PinnedGarment,
@@ -245,7 +247,13 @@ export function ComboChooserView({
     [sampleAtNormalizedPoint]
   );
 
-  const combos = useMemo(() => findCombosFromPins(pins, 12), [pins]);
+  const combos = useMemo(
+    () =>
+      pins.length === 1
+        ? buildSinglePinSuggestions(pins[0], 8)
+        : findCombosFromPins(pins, 12),
+    [pins]
+  );
 
   const activeCombo: ComboRecommendation | null = useMemo(() => {
     if (combos.length === 0) return null;
@@ -612,7 +620,7 @@ export function ComboChooserView({
                 ? "Tap a white tag or plain paper to balance light"
                 : pins.length === 0
                   ? "Tap each garment to drop pins (1, 2, 3...)"
-                  : "Tap at least 1 more garment"}
+                  : "Tap a 2nd item to match together"}
             </div>
           )}
 
@@ -744,8 +752,8 @@ export function ComboChooserView({
                           Pin {selectedPin.index} · {selectedPin.color.name}
                         </div>
                         <div className="tabular text-[11px] text-[var(--ink-muted)]">
-                          {selectedPin.color.hex.toUpperCase()} · ΔE{" "}
-                          {selectedPin.deltaE.toFixed(1)}
+                          {selectedPin.color.hex.toUpperCase()} ·{" "}
+                          {matchQualityLabel(selectedPin.deltaE)}
                         </div>
                       </div>
                     </div>
@@ -786,31 +794,45 @@ export function ComboChooserView({
 
           {/* Ranked Outfit Combos */}
           <section aria-label="Matched outfit combos" className="space-y-3">
-            <div className="flex items-baseline justify-between px-0.5">
+            <div className="flex items-baseline justify-between gap-2 px-0.5">
               <h2 className="font-display text-2xl leading-none text-[var(--ink)]">
-                Combos from photo
+                {pins.length === 1
+                  ? `Goes with your ${getCategoryById(pins[0].pieceId)?.label ?? "piece"}`
+                  : "Outfits from photo"}
               </h2>
               {combos.length > 0 && (
-                <span className="tabular text-xs text-[var(--ink-muted)]">
-                  {combos.length} found
+                <span className="tabular shrink-0 text-xs text-[var(--ink-muted)]">
+                  {combos.length} {combos.length === 1 ? "idea" : "ideas"}
                 </span>
               )}
             </div>
 
-            {pins.length < 2 ? (
+            {pins.length === 1 && combos.length > 0 && (
+              <p className="px-0.5 text-xs text-[var(--ink-muted)]">
+                Showing colour matches for{" "}
+                <span className="font-medium text-[var(--ink-secondary)]">
+                  {pins[0].color.name}
+                </span>
+                . Tap a 2nd item in the photo to match them together.
+              </p>
+            )}
+
+            {pins.length === 0 ? (
               <div className="card-surface rounded-[18px] p-5 text-center">
                 <p className="text-sm font-medium text-[var(--ink)]">
-                  Pin 2 or more garments above
+                  Tap any piece of clothing above
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
-                  Each tap drops a number (1, 2, 3...) and reads its colour on-device.
-                  We&apos;ll rank matching Sanzo outfits automatically.
+                  Tap 1 item for instant colour matches, or tap 2+ items to build
+                  a full outfit together.
                 </p>
               </div>
             ) : combos.length === 0 ? (
               <div className="card-surface rounded-[18px] p-5 text-center">
                 <p className="text-sm font-medium text-[var(--ink)]">
-                  No wearable combination from those pins yet
+                  {pins.length === 1
+                    ? "No matching palettes found for this shade"
+                    : "No wearable combination from those pins yet"}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--ink-muted)]">
                   Check the garment types above — for example, pair a top with a bottom
@@ -865,8 +887,8 @@ export function ComboChooserView({
                         </div>
                         <div className="flex items-center gap-1">
                           <span className="tabular mr-0.5 text-[11px] font-medium text-[var(--ink-muted)]">
-                            {combo.isExactMatch ? "Exact" : "Closest"} ·{" "}
-                            {combo.palette.size}c
+                            {combo.palette.size} colours
+                            {!combo.isExactMatch ? " · closest" : ""}
                           </span>
                           <button
                             type="button"
@@ -930,7 +952,7 @@ export function ComboChooserView({
 
                       {combo.suggestedMissingPiece && (
                         <p className="rounded-[10px] bg-[var(--paper)] px-3 py-2 text-[11px] leading-snug text-[var(--ink-secondary)]">
-                          Tap <span className="font-semibold text-[var(--ink)]">+ Add</span> above to complete Plate No. {combo.palette.id} with{" "}
+                          Tap <span className="font-semibold text-[var(--ink)]">+ Add</span> above to complete Combo No. {combo.palette.id} with{" "}
                           <span className="font-semibold text-[var(--ink)]">
                             {combo.suggestedMissingPiece.color.name}{" "}
                             {combo.suggestedMissingPiece.label}

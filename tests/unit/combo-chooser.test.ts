@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildSinglePinSuggestions,
   findCombosFromPins,
   guessDefaultPieceForTap,
+  matchQualityLabel,
   pickMissingGarmentCategory,
   suggestMissingPieceForPalette,
   type PinnedGarment,
@@ -112,5 +114,31 @@ describe("Combo Chooser matching engine", () => {
     );
     expect(hasPin1Combo).toBe(true);
     expect(hasPin2Combo).toBe(true);
+  });
+
+  it("returns instant authentic Sanzo recommendations from just 1 pinned garment", () => {
+    const p137 = getPaletteById(137)!;
+    const singlePin = makePin(1, "tshirt", p137.colors[0].hex, 0.25);
+    const suggestions = buildSinglePinSuggestions(singlePin, 6);
+
+    expect(suggestions.length).toBeGreaterThan(0);
+    expect(suggestions.length).toBeLessThanOrEqual(6);
+    expect(suggestions[0].rank).toBe(1);
+    for (const s of suggestions) {
+      expect(s.isExactMatch).toBe(true);
+      expect(s.pins).toHaveLength(1);
+      expect(s.missingColors.length).toBeGreaterThan(0);
+      expect(s.suggestedMissingPiece).not.toBeNull();
+      expect(
+        s.palette.colors.some((c) => c.hex === singlePin.color.hex)
+      ).toBe(true);
+    }
+  });
+
+  it("maps deltaE values to plain-English match quality labels", () => {
+    expect(matchQualityLabel(1.5)).toBe("Exact match");
+    expect(matchQualityLabel(4.2)).toBe("Very close");
+    expect(matchQualityLabel(8.5)).toBe("Close shade");
+    expect(matchQualityLabel(14.0)).toBe("Nearest shade");
   });
 });

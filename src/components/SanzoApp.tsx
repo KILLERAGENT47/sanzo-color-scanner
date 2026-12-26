@@ -553,7 +553,7 @@ export function SanzoApp() {
                   </span>
                 </div>
                 <span className="shrink-0 whitespace-nowrap pl-2 text-[11px] font-medium text-[var(--ink-muted)]">
-                  Tap next
+                  Next look
                 </span>
               </div>
             </button>
@@ -561,10 +561,10 @@ export function SanzoApp() {
             <div className="mt-7 flex items-end justify-between gap-3">
               <div>
                 <h1 className="font-display text-[44px] leading-[1.02] tracking-[-0.02em] text-[var(--ink)]">
-                  Scan a Colour
+                  Match Your Outfit
                 </h1>
                 <p className="mt-2 max-w-[32ch] text-sm leading-relaxed text-[var(--ink-secondary)]">
-                  Match any garment against 159 Sanzo Wada colours and 348 authentic palettes.
+                  Point your camera at a shirt, jeans, or jacket to see colours that go great together.
                 </p>
               </div>
             </div>
@@ -585,7 +585,7 @@ export function SanzoApp() {
                 className="flex h-[52px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[var(--ink)] px-5 text-[15px] font-medium text-[#f6f4ef] transition-transform duration-150 hover:opacity-92 active:scale-[0.98]"
               >
                 <Camera className="h-4.5 w-4.5" strokeWidth={1.8} />
-                Open phone camera
+                Scan my clothes
               </button>
               <button
                 type="button"
@@ -596,7 +596,7 @@ export function SanzoApp() {
                 className="flex h-[50px] w-full items-center justify-center gap-2.5 rounded-[14px] bg-[var(--surface)] px-5 text-[15px] font-medium text-[var(--ink)] shadow-[var(--shadow-card)] transition-transform duration-150 hover:bg-[var(--surface-subtle)] active:scale-[0.98]"
               >
                 <Layers className="h-4.5 w-4.5" strokeWidth={1.6} />
-                Combo Chooser
+                Match a full outfit
               </button>
               <button
                 type="button"
@@ -604,7 +604,7 @@ export function SanzoApp() {
                 className="flex h-[46px] w-full items-center justify-center gap-2 rounded-[14px] text-sm font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--paper-deep)] hover:text-[var(--ink)]"
               >
                 <ImagePlus className="h-4 w-4" strokeWidth={1.6} />
-                Upload from gallery
+                Pick a photo
               </button>
             </div>
 

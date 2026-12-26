@@ -204,8 +204,7 @@ export function ResultsView({
               .
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
-              Switch colour count above or try a closely matched dictionary
-              pigment.
+              Switch colour count above or try a similar shade.
             </p>
             {fallback && (
               <button
@@ -217,7 +216,7 @@ export function ResultsView({
                   className="h-3.5 w-3.5 rounded-full border border-white/30"
                   style={{ backgroundColor: fallback.color.hex }}
                 />
-                Try {fallback.color.name} (ΔE {fallback.deltaE.toFixed(1)})
+                Try {fallback.color.name}
               </button>
             )}
           </div>

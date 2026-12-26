@@ -973,8 +973,7 @@ export function OutfitView({
                     className="h-3.5 w-3.5 rounded-full border border-white/30"
                     style={{ backgroundColor: fallbackMatch.match.color.hex }}
                   />
-                  Try {fallbackMatch.match.color.name} for {fallbackMatch.label} (ΔE{" "}
-                  {fallbackMatch.match.deltaE.toFixed(1)})
+                  Try {fallbackMatch.match.color.name} for {fallbackMatch.label}
                 </button>
               )}
             </div>

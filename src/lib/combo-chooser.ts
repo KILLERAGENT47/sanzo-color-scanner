@@ -290,3 +290,59 @@ export function findCombosFromPins(
 
   return unique;
 }
+
+/** Plain-English match label so users never have to read raw ΔE numbers. */
+export function matchQualityLabel(deltaE: number): string {
+  if (deltaE <= 3) return "Exact match";
+  if (deltaE <= 6) return "Very close";
+  if (deltaE <= 10) return "Close shade";
+  return "Nearest shade";
+}
+
+/**
+ * Generates instant outfit recommendations when only 1 garment is pinned,
+ * preferring authentic 2-colour and 3-colour Sanzo palettes containing its colour.
+ */
+export function buildSinglePinSuggestions(
+  pin: PinnedGarment,
+  limit = 6
+): ComboRecommendation[] {
+  const targetHex = pin.color.hex.toLowerCase();
+  const candidates: ComboRecommendation[] = [];
+
+  for (const palette of getAllPalettes()) {
+    const contains = palette.colors.some(
+      (c) => c.hex.toLowerCase() === targetHex
+    );
+    if (!contains) continue;
+
+    const { missingColors, suggestedMissingPiece } =
+      suggestMissingPieceForPalette([pin.pieceId], [targetHex], palette);
+
+    if (missingColors.length === 0) continue;
+
+    // Prefer crisp 2-colour and 3-colour outfits first (easiest to wear daily)
+    const sizeScore = palette.size === 2 ? 40 : palette.size === 3 ? 32 : 18;
+    candidates.push({
+      id: `single-${palette.id}-${pin.id}`,
+      rank: 0,
+      palette,
+      pins: [pin],
+      missingColors,
+      suggestedMissingPiece,
+      isExactMatch: true,
+      matchedPinCount: 1,
+      score: Number((sizeScore - pin.deltaE * 0.4).toFixed(1)),
+    });
+  }
+
+  candidates.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    return a.palette.id - b.palette.id;
+  });
+
+  return candidates.slice(0, limit).map((combo, idx) => ({
+    ...combo,
+    rank: idx + 1,
+  }));
+}

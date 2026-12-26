@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-test.describe("Sanzo Color Scanner mobile flows", () => {
+test.describe("One Drip mobile flows", () => {
   test("home screen shows primary action without horizontal overflow", async ({ page }) => {
     await page.goto("./");
-    await expect(page.getByRole("heading", { name: "Scan a Colour" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Open phone camera" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Upload from gallery" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Match Your Outfit" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Scan my clothes" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Pick a photo" })).toBeVisible();
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
@@ -46,7 +46,7 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
 
     await expect(
       page.getByRole("heading", {
-        name: "How many different colours do you want in your outfit?",
+        name: "How many colours do you want to wear?",
       })
     ).toBeVisible();
 
@@ -72,7 +72,7 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
 
     await expect(
       page.getByRole("heading", {
-        name: "How many different colours do you want in your outfit?",
+        name: "How many colours do you want to wear?",
       })
     ).toBeVisible();
   });
@@ -91,7 +91,7 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     });
 
     await page.goto("./");
-    await page.getByRole("button", { name: "Open phone camera" }).click();
+    await page.getByRole("button", { name: "Scan my clothes" }).click();
     await expect(page.getByText("Camera access denied")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Upload from gallery" })
@@ -102,8 +102,8 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     page,
   }) => {
     await page.goto("./");
-    await expect(page.getByText(/Match any garment/i)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Combo Chooser" })).toBeVisible();
+    await expect(page.getByText(/Point your camera/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Match a full outfit" })).toBeVisible();
 
     // Pick Hermosa Pink manually — it has 0 two-colour combos, so fallback appears
     await page.getByRole("button", { name: "Search dictionary colours" }).click();
@@ -112,7 +112,7 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
 
     await expect(
       page.getByRole("heading", {
-        name: "How many different colours do you want in your outfit?",
+        name: "How many colours do you want to wear?",
       })
     ).toBeVisible();
     await expect(page.getByRole("button", { name: /Try nearby/i })).toBeVisible();
@@ -121,7 +121,7 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     await page.getByRole("button", { name: /3 colours/i }).click();
     await page.getByRole("button", { name: "View details" }).first().click();
     await expect(page.getByText("Slot numbering (1–3)")).toBeVisible();
-    await page.getByRole("button", { name: "Top", exact: true }).click();
+    await page.getByRole("button", { name: "Shirt", exact: true }).click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: /Save Combination No\./i })
@@ -146,14 +146,18 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
   }) => {
     await page.goto("./");
 
-    // Add a clothing item to Closet
+    // Add a clothing item to Closet (verify all clothing categories are available)
     await page.getByRole("button", { name: "Wardrobe list" }).click();
     await expect(page.getByRole("heading", { name: "Wardrobe" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hoodie", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Jeans", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Cap", exact: true })).toBeVisible();
     await page.getByLabel("Clothing item name").fill("Linen shirt");
-    await page.getByRole("button", { name: /Choose a Sanzo colour/i }).click();
+    await page.getByRole("button", { name: "Shirt", exact: true }).click();
+    await page.getByRole("button", { name: /Pick a colour/i }).click();
     await page.getByPlaceholder("Search name or #HEX").fill("#d96629");
     await page.getByRole("button", { name: /English Red/i }).click();
-    await page.getByRole("button", { name: "Save to wardrobe" }).click();
+    await page.getByRole("button", { name: "Save item" }).click();
     await expect(page.getByText("Linen shirt")).toBeVisible();
 
     // Browse should now mark Combination No. 1 as 1/2 own
@@ -278,7 +282,7 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     const pngBuffer = Buffer.from(dataUrl.split(",")[1], "base64");
 
     await page.goto("./");
-    await page.getByRole("button", { name: "Open phone camera" }).click();
+    await page.getByRole("button", { name: "Scan my clothes" }).click();
 
     // Switch camera mode pill to Combo Chooser (works in both ready and denied/error states)
     await page.getByRole("button", { name: "Combo Chooser", exact: true }).click();
@@ -306,11 +310,13 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     const box = await img.boundingBox();
     expect(box).not.toBeNull();
 
-    // Tap top (Etruscan Red), bottom (Pistachio Green), and wait for Combo 1 + missing piece suggestion
+    // Tap top (Etruscan Red) and verify instant 1-pin recommendations appear
     await page.mouse.click(box!.x + box!.width * 0.5, box!.y + box!.height * 0.16);
-    await page.mouse.click(box!.x + box!.width * 0.5, box!.y + box!.height * 0.84);
-
     await expect(page.locator("[data-combo-pin='1']")).toBeVisible();
+    await expect(page.getByText(/Goes with your/i)).toBeVisible();
+
+    // Tap bottom (Pistachio Green) to narrow down to multi-garment Combo 1
+    await page.mouse.click(box!.x + box!.width * 0.5, box!.y + box!.height * 0.84);
     await expect(page.locator("[data-combo-pin='2']")).toBeVisible();
     await expect(page.getByRole("button", { name: "Undo last pin" })).toBeVisible();
     await expect(page.getByRole("button", { name: "WB", exact: true })).toBeVisible();
@@ -318,7 +324,7 @@ test.describe("Sanzo Color Scanner mobile flows", () => {
     await expect(page.getByRole("button", { name: "Save outfit" }).first()).toBeVisible();
 
     // Confirm Quest B "+ Add" missing-piece button hands off into Outfit Builder with the added garment
-    await expect(page.getByText(/Tap \+ Add above to complete Plate No\./i).first()).toBeVisible();
+    await expect(page.getByText(/Tap \+ Add above to complete Combo No\./i).first()).toBeVisible();
     await page.getByRole("button", { name: /^Add .* to outfit$/i }).first().click();
     await expect(page.getByText("Create outfit")).toBeVisible();
   });
