@@ -1,5 +1,5 @@
 const BASE_PATH = "/sanzo-color-scanner";
-const CACHE_NAME = "sanzo-color-scanner-v11";
+const CACHE_NAME = "sanzo-color-scanner-v12";
 const PRECACHE_URLS = [
   `${BASE_PATH}/`,
   `${BASE_PATH}/manifest.json`,

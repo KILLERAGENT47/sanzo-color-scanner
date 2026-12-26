@@ -40,6 +40,10 @@ import {
   saveAndApplyTheme,
   type ThemeId,
 } from "@/lib/themes";
+import {
+  CameraViewSkeleton,
+  TabViewSkeleton,
+} from "@/components/ViewSkeleton";
 import type {
   AppMode,
   ColorMatch,
@@ -54,27 +58,21 @@ import type {
   WardrobeItem,
 } from "@/lib/types";
 
-const LazyFallback = () => (
-  <div className="flex min-h-dvh items-center justify-center bg-[var(--paper)] text-xs text-[var(--ink-muted)]">
-    Loading...
-  </div>
-);
-
 const BrowseView = dynamic(
   () => import("@/components/BrowseView").then((m) => m.BrowseView),
-  { loading: LazyFallback }
+  { loading: () => <TabViewSkeleton variant="browse" activeTab="browse" /> }
 );
 const ComboChooserView = dynamic(
   () => import("@/components/ComboChooserView").then((m) => m.ComboChooserView),
-  { loading: LazyFallback }
+  { loading: () => <CameraViewSkeleton /> }
 );
 const OutfitView = dynamic(
   () => import("@/components/OutfitView").then((m) => m.OutfitView),
-  { loading: LazyFallback }
+  { loading: () => <TabViewSkeleton variant="outfit" activeTab="outfit" /> }
 );
 const WardrobeView = dynamic(
   () => import("@/components/WardrobeView").then((m) => m.WardrobeView),
-  { loading: LazyFallback }
+  { loading: () => <TabViewSkeleton variant="wardrobe" activeTab="wardrobe" /> }
 );
 
 type Step =
