@@ -29,7 +29,7 @@ export async function exportPaletteCardPng(
   // Subtle top header
   ctx.fillStyle = "#181816";
   ctx.font = '600 32px "DM Sans", -apple-system, sans-serif';
-  ctx.fillText("Sanzo", pad, pad + 34);
+  ctx.fillText("One Drip", pad, pad + 34);
 
   ctx.fillStyle = "#78746c";
   ctx.font = '400 26px "DM Sans", -apple-system, sans-serif';
@@ -199,7 +199,7 @@ export async function exportOutfitCardPng(input: {
 
   ctx.fillStyle = "#181816";
   ctx.font = '600 32px "DM Sans", -apple-system, sans-serif';
-  ctx.fillText("Sanzo Outfit", pad, pad + 34);
+  ctx.fillText("One Drip Outfit", pad, pad + 34);
 
   ctx.fillStyle = "#78746c";
   ctx.font = '400 26px "DM Sans", -apple-system, sans-serif';

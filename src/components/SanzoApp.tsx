@@ -438,17 +438,42 @@ export function SanzoApp() {
         <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
           <header className="safe-top flex items-center justify-between px-5 pb-2">
             <div className="flex items-center gap-2">
-              <span
-                className="grid h-5 w-5 grid-cols-2 grid-rows-2 overflow-hidden rounded-[3px]"
+              <svg
+                viewBox="40 38 112 112"
+                className="h-6 w-6 shrink-0"
                 aria-hidden="true"
               >
-                <span style={{ backgroundColor: "#d96629" }} />
-                <span style={{ backgroundColor: "#0093a5" }} />
-                <span style={{ backgroundColor: "#e2b540" }} />
-                <span style={{ backgroundColor: "#12354e" }} />
-              </span>
-              <span className="text-sm font-semibold tracking-[-0.01em] text-[var(--ink)]">
-                Sanzo
+                <polygon
+                  points="92,40 81,40 69,55 42,65 66,146 92,146"
+                  fill="#142b47"
+                />
+                <polyline
+                  points="73,50 57,86 68,94 60,104 92,149"
+                  fill="none"
+                  stroke="var(--paper)"
+                  strokeWidth="4.2"
+                  strokeLinejoin="round"
+                  strokeLinecap="butt"
+                />
+                <polygon
+                  points="100,40 111,40 123,55 150,65 126,146 100,146"
+                  fill="#a84a3b"
+                />
+                <polyline
+                  points="119,50 135,86 124,94 132,104 100,149"
+                  fill="none"
+                  stroke="var(--paper)"
+                  strokeWidth="4.2"
+                  strokeLinejoin="round"
+                  strokeLinecap="butt"
+                />
+                <path
+                  d="M92,40 C87,43 84,46 79,46 L79,52 L92,52 Z"
+                  fill="var(--paper)"
+                />
+              </svg>
+              <span className="text-[15px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
+                One Drip
               </span>
             </div>
 

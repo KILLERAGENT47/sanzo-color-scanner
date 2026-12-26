@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: "com.sanzo.colorscanner",
-  appName: "Sanzo Color Scanner",
+  appName: "One Drip",
   webDir: "out",
   android: {
     allowMixedContent: false,

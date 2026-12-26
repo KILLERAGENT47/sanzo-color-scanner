@@ -10,14 +10,14 @@ import "./globals.css";
 const BASE_PATH = "/sanzo-color-scanner";
 
 export const metadata: Metadata = {
-  title: "Sanzo Color Scanner",
+  title: "One Drip",
   description:
-    "Identify clothing colours using your camera and find matching colour combinations from Sanzo Wada's A Dictionary of Color Combinations.",
+    "Identify clothing colours using your camera and build matching outfits from Sanzo Wada's A Dictionary of Color Combinations.",
   manifest: `${BASE_PATH}/manifest.json`,
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Sanzo Scan",
+    title: "One Drip",
   },
   icons: {
     icon: `${BASE_PATH}/icons/icon-192.svg`,

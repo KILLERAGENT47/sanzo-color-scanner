@@ -1,7 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
-  <rect width="192" height="192" fill="#141414"/>
-  <rect x="34" y="42" width="58" height="108" fill="#c94b3b"/>
-  <rect x="96" y="42" width="62" height="52" fill="#e6c86e"/>
-  <rect x="96" y="98" width="62" height="52" fill="#2f5a67"/>
-  <rect x="34" y="42" width="124" height="108" fill="none" stroke="#f6f6f4" stroke-width="3"/>
+  <rect width="192" height="192" fill="#f5f2e9"/>
+  <g transform="translate(96 96) scale(1.06) translate(-96 -95)">
+    <!-- Left Prussian Navy blazer lapel + shoulder -->
+    <polygon points="92,40 81,40 69,55 42,65 66,146 92,146" fill="#142b47"/>
+    <!-- Left lapel notch cut -->
+    <polyline points="73,50 57,86 68,94 60,104 92,149" fill="none" stroke="#f5f2e9" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="butt"/>
+    <!-- Right Terracotta blazer lapel + shoulder -->
+    <polygon points="100,40 111,40 123,55 150,65 126,146 100,146" fill="#a84a3b"/>
+    <!-- Right lapel notch cut -->
+    <polyline points="119,50 135,86 124,94 132,104 100,149" fill="none" stroke="#f5f2e9" stroke-width="3.8" stroke-linejoin="round" stroke-linecap="butt"/>
+    <!-- Clean negative-space '1' beak inside left collar -->
+    <path d="M92,40 C87,43 84,46 79,46 L79,52 L92,52 Z" fill="#f5f2e9"/>
+  </g>
 </svg>
