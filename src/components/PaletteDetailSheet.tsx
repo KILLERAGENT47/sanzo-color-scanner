@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { buildDefaultAssignment, SlotVisualizer } from "@/components/SlotVisualizer";
+import { scorePaletteGrading } from "@/lib/color-grading";
 import { analyzePaletteHarmony } from "@/lib/color-harmony";
 import { exportPaletteCardPng } from "@/lib/export-card";
 import { hapticTap } from "@/lib/haptics";
@@ -55,6 +56,7 @@ export function PaletteDetailSheet({
   const config = MODE_CONFIG[mode];
   const currentAssignment = slotAssignment ?? buildDefaultAssignment(palette);
   const harmonyInfo = analyzePaletteHarmony(palette);
+  const grading = scorePaletteGrading(palette.colors.map((c) => c.hex));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -209,6 +211,31 @@ export function PaletteDetailSheet({
                 </span>
               ))}
             </div>
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--rule)] pt-2.5">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`tabular rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${
+                    grading.warning
+                      ? "bg-[var(--warn-bg)] text-[var(--warn-ink)]"
+                      : "bg-[var(--surface)] text-[var(--ink)] border border-[var(--rule)]"
+                  }`}
+                >
+                  Score {grading.score}
+                </span>
+                <span className="text-[11px] font-medium text-[var(--ink-secondary)]">
+                  {grading.verdict}
+                </span>
+              </div>
+              <span className="tabular text-[10.5px] text-[var(--ink-muted)]">
+                ΔL {grading.deltaLSpan} · WCAG {grading.maxWcag}
+              </span>
+            </div>
+            {grading.warning && (
+              <p className="mt-1.5 text-[10.5px] leading-snug text-[var(--warn-ink)]">
+                {grading.warning}
+              </p>
+            )}
           </section>
 
           <div className="divide-y divide-[var(--rule)] border-t border-[var(--rule)]">

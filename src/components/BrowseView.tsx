@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Bookmark, Search, X } from "lucide-react";
 import { BottomNav, type NavTab } from "@/components/BottomNav";
+import { ModernLookbookSection } from "@/components/ModernLookbookSection";
 import { PaletteDetailSheet } from "@/components/PaletteDetailSheet";
 import { SWATCH_FAMILIES } from "@/lib/modes";
 import { browsePalettes } from "@/lib/palette-index";
@@ -57,6 +58,7 @@ export function BrowseView({
   onSwitchTab,
 }: BrowseViewProps) {
   const [size, setSize] = useState<PaletteSize | "all">("all");
+  const [collection, setCollection] = useState<"sanzo" | "modern">("sanzo");
   const [swatch, setSwatch] = useState<number | "all">("all");
   const [query, setQuery] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(initialFavoritesOnly);
@@ -112,6 +114,7 @@ export function BrowseView({
               type="button"
               onClick={() => {
                 setFavoritesOnly((prev) => !prev);
+                setCollection("sanzo");
                 setVisibleCount(PAGE_STEP);
               }}
               aria-pressed={favoritesOnly}
@@ -130,6 +133,39 @@ export function BrowseView({
               {favoriteIds.length}
             </button>
           </div>
+
+          {!favoritesOnly && (
+            <div
+              role="group"
+              aria-label="Lookbook collection"
+              className="mt-2.5 grid grid-cols-2 gap-1 rounded-[12px] bg-[var(--paper-deep)] p-1"
+            >
+              <button
+                type="button"
+                onClick={() => setCollection("sanzo")}
+                aria-pressed={collection === "sanzo"}
+                className={`rounded-[9px] py-1.5 text-xs font-semibold transition-colors ${
+                  collection === "sanzo"
+                    ? "bg-[var(--ink)] text-white"
+                    : "text-[var(--ink-secondary)]"
+                }`}
+              >
+                Sanzo 348
+              </button>
+              <button
+                type="button"
+                onClick={() => setCollection("modern")}
+                aria-pressed={collection === "modern"}
+                className={`rounded-[9px] py-1.5 text-xs font-semibold transition-colors ${
+                  collection === "modern"
+                    ? "bg-[var(--ink)] text-white"
+                    : "text-[var(--ink-secondary)]"
+                }`}
+              >
+                Modern 30
+              </button>
+            </div>
+          )}
 
           <div className="relative mt-3">
             <Search
@@ -238,6 +274,10 @@ export function BrowseView({
       </header>
 
       <main className="pb-tab-bar mx-auto w-full max-w-2xl flex-1 px-4 pt-4">
+        {collection === "modern" && !favoritesOnly ? (
+          <ModernLookbookSection query={query} sizeFilter={size} />
+        ) : (
+        <>
         {skinActive && skinProfile && skinGuide && (
           <div className="mb-3 flex items-start justify-between gap-3 rounded-[14px] bg-[var(--surface)] px-3.5 py-2.5 shadow-[var(--shadow-card)]">
             <div className="flex min-w-0 items-start gap-2.5">
@@ -417,6 +457,8 @@ export function BrowseView({
               </div>
             )}
           </>
+        )}
+        </>
         )}
       </main>
 
