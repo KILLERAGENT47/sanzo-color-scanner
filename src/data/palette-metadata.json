@@ -1,0 +1,35 @@
+{
+  "datasets": {
+    "wada": {
+      "id": "wada-haishoku-soukan",
+      "dataset": "Sanzo Wada — A Dictionary of Color Combinations (Haishoku Soukan)",
+      "version": "1.0.0",
+      "licence": "MIT (digital dataset via mattdesl/dictionary-of-colour-combinations)",
+      "attribution": "Matt DesLauriers, dictionary-of-colour-combinations (MIT License, Copyright (c) 2020)",
+      "url": "https://github.com/mattdesl/dictionary-of-colour-combinations",
+      "uniqueColors": 159,
+      "paletteCount": 348,
+      "paletteSizes": [2, 3, 4],
+      "illuminant": "D50",
+      "isOriginal": true,
+      "notes": "Original combination IDs, colour names, and swatch counts are strictly immutable. Never modify or fabricate entries claiming to be Wada originals."
+    },
+    "generated": {
+      "id": "app-generated-extension",
+      "dataset": "One Drip Algorithmic Extension",
+      "version": "1.0.0",
+      "licence": "App-generated",
+      "attribution": "Generated deterministically by One Drip from an original palette using CIELAB LCh harmony and lightness/chroma balance rules.",
+      "isOriginal": false,
+      "notes": "Always clearly labelled 'app-generated extension' in UI and data records."
+    },
+    "user": {
+      "id": "user-custom-palette",
+      "dataset": "User Custom Combination",
+      "version": "1.0.0",
+      "licence": "User-owned (local device)",
+      "attribution": "Created or customized by the user on-device.",
+      "isOriginal": false
+    }
+  }
+}

@@ -134,3 +134,111 @@ export interface SkinToneProfile {
   readonly updatedAt: number;
 }
 
+/* -------------------------------------------------------------------------- */
+/*  Mathematical Outfit Intelligence Engine types (Spec v1.0, additive)       */
+/* -------------------------------------------------------------------------- */
+
+export type Illuminant = "D50" | "D65";
+
+export interface TaggedLab {
+  readonly illuminant: Illuminant;
+  readonly lab: Lab;
+}
+
+export type XYZ = readonly [number, number, number];
+export type HSL = readonly [number, number, number]; // [0..360, 0..100, 0..100]
+export type HSV = readonly [number, number, number]; // [0..360, 0..100, 0..100]
+export type LCh = readonly [number, number, number]; // [0..100, >=0, 0..360)
+
+export type OutfitPieceCount = 3 | 4 | 5;
+
+export type GarmentRole =
+  | "top"
+  | "trousers"
+  | "outerwear"
+  | "footwear"
+  | "bag"
+  | "accessory";
+
+export type PaletteSource = "wada" | "generated" | "user";
+
+export interface OutfitPiece {
+  readonly id: string;
+  readonly role: GarmentRole;
+  readonly label?: string;
+  /** User's actual scanned or manually chosen sRGB hex (never silently replaced) */
+  readonly colorHex?: string;
+  /** Assigned palette swatch hex (may be shared across multiple garments) */
+  readonly assignedPaletteColorHex?: string;
+  /** Assigned palette colour name or identifier */
+  readonly assignedPaletteColorId?: string;
+  /** True when the user locks this piece's colour during regeneration */
+  readonly locked?: boolean;
+  /** True when colour was algorithmically generated beyond an original Wada palette */
+  readonly isGeneratedColor?: boolean;
+}
+
+export interface PaletteColorRecord {
+  readonly id: string;
+  readonly name: string;
+  readonly hex: string;
+  readonly rgb: RGB;
+  readonly labD50: Lab;
+  readonly source: PaletteSource;
+}
+
+export interface PaletteProvenance {
+  readonly dataset: string;
+  readonly version: string;
+  readonly licence: string;
+  readonly attribution: string;
+  readonly url?: string;
+  readonly isOriginal: boolean;
+  readonly extensionNote?: string;
+}
+
+export interface PaletteRecord {
+  readonly id: string;
+  readonly source: PaletteSource;
+  readonly sourcePaletteId?: number;
+  readonly originalSize: number;
+  readonly colors: readonly PaletteColorRecord[];
+  readonly provenance: PaletteProvenance;
+}
+
+export interface ScoreBreakdown {
+  readonly paletteMatch: number; // W in [0, 1]
+  readonly harmonyFeatures: number; // C in [0, 1]
+  readonly hueCompatibility: number; // H in [0, 1]
+  readonly lightnessChromaBalance: number; // V in [0, 1]
+  readonly roleAreaBalance: number; // R in [0, 1]
+  readonly userPreference: number; // U in [0, 1]
+  readonly mismatchPenalties: number; // P in [0, 1]
+  readonly totalScore: number; // S in [0, 1]
+}
+
+export interface RecommendationExplanation {
+  readonly headline: string;
+  readonly harmonyProfile: string;
+  readonly sourceSummary: string;
+  readonly positives: readonly string[];
+  readonly negatives: readonly string[];
+  readonly hasRepeatedColors: boolean;
+  readonly isGeneratedExtension: boolean;
+  readonly repeatedCount: number;
+}
+
+export type FeedbackAction = "like" | "dislike" | "save" | "select" | "reject_color";
+
+export interface UserFeedbackEvent {
+  readonly id: string;
+  readonly action: FeedbackAction;
+  readonly paletteId: string;
+  readonly sourcePaletteId?: number;
+  readonly colorHex?: string;
+  readonly pieceCount?: OutfitPieceCount;
+  readonly configVersion: string;
+  readonly timestamp: number;
+}
+
+

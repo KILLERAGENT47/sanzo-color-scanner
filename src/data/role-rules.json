@@ -1,0 +1,53 @@
+{
+  "version": "1.0.0",
+  "roles": {
+    "top": {
+      "label": "Top",
+      "areaWeight": 0.30,
+      "preferNeutral": false,
+      "allowRepeatWith": ["bag", "accessory", "footwear"],
+      "description": "Shirt, T-shirt, polo, sweater, or hoodie worn closest to the face."
+    },
+    "trousers": {
+      "label": "Trousers",
+      "areaWeight": 0.32,
+      "preferNeutral": true,
+      "allowRepeatWith": ["outerwear", "footwear", "bag"],
+      "description": "Trousers, jeans, chinos, or shorts anchoring the lower half."
+    },
+    "outerwear": {
+      "label": "Outerwear",
+      "areaWeight": 0.24,
+      "preferNeutral": true,
+      "allowRepeatWith": ["trousers", "footwear", "bag"],
+      "description": "Overcoat, jacket, blazer, cardigan, or overshirt."
+    },
+    "footwear": {
+      "label": "Footwear",
+      "areaWeight": 0.08,
+      "preferNeutral": true,
+      "allowRepeatWith": ["bag", "accessory", "outerwear", "trousers"],
+      "description": "Shoes or boots; pairing colour with belt or bag boosts cohesion."
+    },
+    "bag": {
+      "label": "Bag",
+      "areaWeight": 0.04,
+      "preferNeutral": true,
+      "allowRepeatWith": ["footwear", "accessory", "outerwear", "trousers"],
+      "description": "Tote, backpack, crossbody, or briefcase."
+    },
+    "accessory": {
+      "label": "Accessory",
+      "areaWeight": 0.02,
+      "preferNeutral": false,
+      "allowRepeatWith": ["footwear", "bag", "top"],
+      "description": "Belt, cap, scarf, watch strap, or pocket square."
+    }
+  },
+  "defaultBlueprints": {
+    "3": ["top", "trousers", "footwear"],
+    "4": ["top", "outerwear", "trousers", "footwear"],
+    "5": ["top", "outerwear", "trousers", "footwear", "bag"]
+  },
+  "repeatPriorityOrder": ["footwear", "bag", "accessory", "outerwear", "trousers", "top"]
+}

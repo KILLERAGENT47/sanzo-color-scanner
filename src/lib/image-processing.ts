@@ -1,4 +1,9 @@
-import { rgbToHex, srgbToLabD50 } from "./color-space";
+import {
+  relativeLuminanceLinear,
+  rgbToHex,
+  srgbChannelToLinear,
+  srgbToLabD50,
+} from "./color-space";
 import type {
   RGB,
   SampledColorResult,
@@ -32,8 +37,7 @@ function clampGain(g: number): number {
 }
 
 function srgbToLinear(channel: number): number {
-  const s = clampByte(channel) / 255;
-  return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  return srgbChannelToLinear(clampByte(channel) / 255);
 }
 
 function linearToSrgbByte(linear: number): number {
@@ -85,16 +89,16 @@ export function clampSelectionRect(rect: SelectionRect): SelectionRect {
 function assessQuality(
   rawPixels: Array<{ r: number; g: number; b: number; luma: number }>,
   dominantCount: number,
-  medianLuma: number
+  medianLinearLuma: number
 ): SampleQuality {
   const n = rawPixels.length;
   const meanLuma = rawPixels.reduce((sum, p) => sum + p.luma, 0) / n;
   const variance =
     rawPixels.reduce((sum, p) => sum + (p.luma - meanLuma) ** 2, 0) / n;
-  const stdDevLuma = Number(Math.sqrt(variance).toFixed(1));
+  const stdDevLuma = Number((Math.sqrt(variance) * 255).toFixed(1));
   const dominantShare = Number((dominantCount / n).toFixed(2));
 
-  if (stdDevLuma > 34 || (n >= 16 && dominantShare < 0.28)) {
+  if (stdDevLuma > 38 || (n >= 16 && dominantShare < 0.28)) {
     return {
       stdDevLuma,
       dominantShare,
@@ -102,7 +106,8 @@ function assessQuality(
       message: "Mixed colours or pattern detected — drag a tighter box onto one solid area.",
     };
   }
-  if (medianLuma < 36) {
+  // Linear-light thresholds: Y < 0.018 (~sRGB 36/255), Y > 0.90 (~sRGB 244/255)
+  if (medianLinearLuma < 0.018) {
     return {
       stdDevLuma,
       dominantShare,
@@ -110,7 +115,7 @@ function assessQuality(
       message: "Deep shadow — move into brighter natural light for a truer reading.",
     };
   }
-  if (medianLuma > 244) {
+  if (medianLinearLuma > 0.90) {
     return {
       stdDevLuma,
       dominantShare,
@@ -165,7 +170,7 @@ export function sampleRepresentativeColor(
       const r = image.data[idx];
       const g = image.data[idx + 1];
       const b = image.data[idx + 2];
-      const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      const luma = relativeLuminanceLinear([r, g, b]);
       pixels.push({ r, g, b, luma });
     }
   }
@@ -222,7 +227,7 @@ export function sampleRepresentativeColor(
     Math.round(median(finalSet.map((p) => p.b))),
   ];
   const rgb = applyWhiteBalance(rawRgb, wbGains);
-  const medianLuma = 0.2126 * rawRgb[0] + 0.7152 * rawRgb[1] + 0.0722 * rawRgb[2];
+  const medianLuma = relativeLuminanceLinear(rawRgb);
   const quality = assessQuality(pixels, cluster.length, medianLuma);
 
   return {

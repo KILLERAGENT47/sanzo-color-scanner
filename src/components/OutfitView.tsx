@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { BottomNav, type NavTab } from "@/components/BottomNav";
+import { IntelligenceStudioPanel } from "@/components/IntelligenceStudioPanel";
 import {
   loadMannequinBody,
   OutfitMannequin,
@@ -394,6 +395,8 @@ export function OutfitView({
               ))}
             </div>
           </section>
+
+          <IntelligenceStudioPanel />
 
           <section aria-label="Saved outfits">
             <h2 className="mb-2.5 text-sm font-semibold text-[var(--ink)]">

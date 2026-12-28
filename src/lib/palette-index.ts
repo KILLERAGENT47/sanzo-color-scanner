@@ -1,6 +1,14 @@
 import rawColors from "@/data/colors.json";
+import paletteMetadata from "@/data/palette-metadata.json";
 import { srgbToLabD50 } from "./color-space";
-import type { Palette, PaletteSize, RawSanzoColor, SanzoColor } from "./types";
+import type {
+  Palette,
+  PaletteProvenance,
+  PaletteRecord,
+  PaletteSize,
+  RawSanzoColor,
+  SanzoColor,
+} from "./types";
 
 const COLORS: readonly SanzoColor[] = (rawColors as RawSanzoColor[]).map((entry) => ({
   name: entry.name,
@@ -175,3 +183,52 @@ export function browsePalettes(filter: PaletteBrowseFilter): readonly Palette[] 
     return true;
   });
 }
+
+const WADA_PROVENANCE: PaletteProvenance = {
+  dataset: paletteMetadata.datasets.wada.dataset,
+  version: paletteMetadata.datasets.wada.version,
+  licence: paletteMetadata.datasets.wada.licence,
+  attribution: paletteMetadata.datasets.wada.attribution,
+  url: paletteMetadata.datasets.wada.url,
+  isOriginal: true,
+};
+
+const PALETTE_RECORDS: readonly PaletteRecord[] = PALETTES.map((palette) => ({
+  id: `wada-${palette.id}`,
+  source: "wada" as const,
+  sourcePaletteId: palette.id,
+  originalSize: palette.size,
+  colors: palette.colors.map((c) => ({
+    id: `wada-color-${c.hex.replace("#", "")}`,
+    name: c.name,
+    hex: c.hex,
+    rgb: c.rgb,
+    labD50: c.labD50,
+    source: "wada" as const,
+  })),
+  provenance: WADA_PROVENANCE,
+}));
+
+const PALETTE_RECORD_BY_ID = new Map<number, PaletteRecord>(
+  PALETTE_RECORDS.map((rec) => [rec.sourcePaletteId!, rec])
+);
+
+export function getAllPaletteRecords(): readonly PaletteRecord[] {
+  return PALETTE_RECORDS;
+}
+
+export function getPaletteRecordById(id: number): PaletteRecord | undefined {
+  return PALETTE_RECORD_BY_ID.get(id);
+}
+
+export function getGeneratedProvenance(extensionNote: string): PaletteProvenance {
+  return {
+    dataset: paletteMetadata.datasets.generated.dataset,
+    version: paletteMetadata.datasets.generated.version,
+    licence: paletteMetadata.datasets.generated.licence,
+    attribution: paletteMetadata.datasets.generated.attribution,
+    isOriginal: false,
+    extensionNote,
+  };
+}
+
