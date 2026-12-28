@@ -1,0 +1,2331 @@
+{
+  "meta": {
+    "title": "Modern Post-1934 Clothing & Pigment Database",
+    "version": "1.0.0",
+    "count": 66,
+    "description": "Curated everyday clothing colours and post-1934 synthetic pigments (optical brighteners, phthalocyanines, quinacridones, synthetic indigo denim, modern quiet-luxury neutrals, and athleisure accents). Kept strictly separate from Sanzo Wada 1933-1934 original records."
+  },
+  "colors": [
+    {
+      "id": "mod-optic-white",
+      "name": "Optic White",
+      "hex": "#F8F9FA",
+      "rgb": [
+        248,
+        249,
+        250
+      ],
+      "labD50": [
+        97.87,
+        -0.21,
+        -0.6
+      ],
+      "oklch": [
+        0.982,
+        0.002,
+        247.8
+      ],
+      "era": "post-1940s-optical-brightener",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "tshirt",
+        "shirt",
+        "shoes"
+      ],
+      "aliases": [
+        "white",
+        "pure white",
+        "crisp white"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-cloud-dancer",
+      "name": "Cloud Dancer",
+      "hex": "#F0EEE9",
+      "rgb": [
+        240,
+        238,
+        233
+      ],
+      "labD50": [
+        94.15,
+        0.04,
+        2.68
+      ],
+      "oklch": [
+        0.949,
+        0.007,
+        88.6
+      ],
+      "era": "pantone-2026-coty",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "tshirt",
+        "shirt",
+        "polo",
+        "sweater"
+      ],
+      "aliases": [
+        "off white",
+        "soft white",
+        "cream white"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-chalk-white",
+      "name": "Chalk White",
+      "hex": "#F6F5F1",
+      "rgb": [
+        246,
+        245,
+        241
+      ],
+      "labD50": [
+        96.53,
+        -0.18,
+        2.05
+      ],
+      "oklch": [
+        0.97,
+        0.005,
+        95.1
+      ],
+      "era": "modern-poplin-neutral",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "shirt",
+        "tshirt",
+        "shoes"
+      ],
+      "aliases": [
+        "chalk",
+        "poplin white"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-alabaster",
+      "name": "Alabaster",
+      "hex": "#EDEAE0",
+      "rgb": [
+        237,
+        234,
+        224
+      ],
+      "labD50": [
+        92.73,
+        -0.24,
+        5.25
+      ],
+      "oklch": [
+        0.937,
+        0.014,
+        93
+      ],
+      "era": "modern-quiet-luxury",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "sweater",
+        "shirt",
+        "trousers"
+      ],
+      "aliases": [
+        "ivory",
+        "warm white"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-eggshell",
+      "name": "Eggshell",
+      "hex": "#F0EAD6",
+      "rgb": [
+        240,
+        234,
+        214
+      ],
+      "labD50": [
+        92.77,
+        -0.39,
+        10.51
+      ],
+      "oklch": [
+        0.936,
+        0.027,
+        93.1
+      ],
+      "era": "post-1950s-interior-fashion",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "shirt",
+        "polo",
+        "knit"
+      ],
+      "aliases": [
+        "off-white",
+        "eggshell"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-ecru",
+      "name": "Ecru",
+      "hex": "#E4DDCB",
+      "rgb": [
+        228,
+        221,
+        203
+      ],
+      "labD50": [
+        88.31,
+        0.22,
+        9.77
+      ],
+      "oklch": [
+        0.898,
+        0.025,
+        89.2
+      ],
+      "era": "modern-minimalist-denim",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "jeans",
+        "chinos",
+        "overshirt",
+        "tshirt"
+      ],
+      "aliases": [
+        "raw white",
+        "natural cotton"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-raw-ivory",
+      "name": "Raw Ivory",
+      "hex": "#E8E1D3",
+      "rgb": [
+        232,
+        225,
+        211
+      ],
+      "labD50": [
+        89.8,
+        0.7,
+        7.76
+      ],
+      "oklch": [
+        0.911,
+        0.02,
+        84.6
+      ],
+      "era": "modern-linen-neutral",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "shirt",
+        "trousers",
+        "shorts"
+      ],
+      "aliases": [
+        "cream",
+        "ivory"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-warm-cream",
+      "name": "Warm Cream",
+      "hex": "#EAE5DC",
+      "rgb": [
+        234,
+        229,
+        220
+      ],
+      "labD50": [
+        91.15,
+        0.6,
+        5.03
+      ],
+      "oklch": [
+        0.923,
+        0.013,
+        82.4
+      ],
+      "era": "pantone-aw26-neutral",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "sweater",
+        "tshirt",
+        "overcoat"
+      ],
+      "aliases": [
+        "egret",
+        "cream"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-jet-black",
+      "name": "Jet Black",
+      "hex": "#0D0E10",
+      "rgb": [
+        13,
+        14,
+        16
+      ],
+      "labD50": [
+        3.94,
+        -0.06,
+        -1.11
+      ],
+      "oklch": [
+        0.164,
+        0.005,
+        264.4
+      ],
+      "era": "modern-reactive-dye",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "tshirt",
+        "trousers",
+        "jeans",
+        "jacket",
+        "shoes",
+        "boots",
+        "belt"
+      ],
+      "aliases": [
+        "black",
+        "pure black",
+        "pitch black"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-washed-black",
+      "name": "Washed Black",
+      "hex": "#232528",
+      "rgb": [
+        35,
+        37,
+        40
+      ],
+      "labD50": [
+        14.56,
+        -0.36,
+        -2.33
+      ],
+      "oklch": [
+        0.264,
+        0.006,
+        258.4
+      ],
+      "era": "modern-garment-dye",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "tshirt",
+        "hoodie",
+        "jeans",
+        "jacket"
+      ],
+      "aliases": [
+        "faded black",
+        "vintage black"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-soft-black",
+      "name": "Soft Black",
+      "hex": "#181A1D",
+      "rgb": [
+        24,
+        26,
+        29
+      ],
+      "labD50": [
+        9.14,
+        -0.37,
+        -2.44
+      ],
+      "oklch": [
+        0.217,
+        0.007,
+        258.4
+      ],
+      "era": "modern-matte-black",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "blazer",
+        "overcoat",
+        "trousers",
+        "boots"
+      ],
+      "aliases": [
+        "off black",
+        "matte black"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-graphite-black",
+      "name": "Graphite Black",
+      "hex": "#1C1E21",
+      "rgb": [
+        28,
+        30,
+        33
+      ],
+      "labD50": [
+        11.14,
+        -0.37,
+        -2.4
+      ],
+      "oklch": [
+        0.234,
+        0.007,
+        258.4
+      ],
+      "era": "fw26-runway-neutral",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "blazer",
+        "overcoat",
+        "trousers",
+        "sweater"
+      ],
+      "aliases": [
+        "graphite",
+        "dark slate black"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-dark-charcoal",
+      "name": "Dark Charcoal",
+      "hex": "#2E3136",
+      "rgb": [
+        46,
+        49,
+        54
+      ],
+      "labD50": [
+        20.18,
+        -0.41,
+        -3.67
+      ],
+      "oklch": [
+        0.312,
+        0.01,
+        260.7
+      ],
+      "era": "modern-suiting-neutral",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "trousers",
+        "blazer",
+        "overcoat",
+        "sweater"
+      ],
+      "aliases": [
+        "charcoal",
+        "dark grey"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-charcoal-slate",
+      "name": "Charcoal Slate",
+      "hex": "#36393F",
+      "rgb": [
+        54,
+        57,
+        63
+      ],
+      "labD50": [
+        23.85,
+        -0.22,
+        -4.2
+      ],
+      "oklch": [
+        0.344,
+        0.011,
+        264.4
+      ],
+      "era": "fw26-runway-neutral",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "trousers",
+        "hoodie",
+        "jacket",
+        "overcoat"
+      ],
+      "aliases": [
+        "charcoal",
+        "slate grey"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-espresso-noir",
+      "name": "Espresso Noir",
+      "hex": "#2C201B",
+      "rgb": [
+        44,
+        32,
+        27
+      ],
+      "labD50": [
+        13.6,
+        5.31,
+        5.76
+      ],
+      "oklch": [
+        0.256,
+        0.021,
+        43.7
+      ],
+      "era": "modern-luxury-neutral",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "overcoat",
+        "boots",
+        "belt",
+        "bag"
+      ],
+      "aliases": [
+        "dark brown",
+        "coffee black"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-heather-grey",
+      "name": "Heather Grey",
+      "hex": "#9EA3A8",
+      "rgb": [
+        158,
+        163,
+        168
+      ],
+      "labD50": [
+        66.7,
+        -1.11,
+        -3.25
+      ],
+      "oklch": [
+        0.713,
+        0.009,
+        248
+      ],
+      "era": "modern-marled-cotton",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "hoodie",
+        "tshirt",
+        "sweater",
+        "shorts"
+      ],
+      "aliases": [
+        "grey",
+        "gray",
+        "melange grey",
+        "athletic grey"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-ash-grey",
+      "name": "Ash Grey",
+      "hex": "#B8BCC2",
+      "rgb": [
+        184,
+        188,
+        194
+      ],
+      "labD50": [
+        76.06,
+        -0.58,
+        -3.55
+      ],
+      "oklch": [
+        0.794,
+        0.01,
+        258.3
+      ],
+      "era": "modern-fleece-neutral",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "tshirt",
+        "hoodie",
+        "sweater",
+        "shoes"
+      ],
+      "aliases": [
+        "light grey",
+        "silver grey"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-smoke-dove",
+      "name": "Smoke Dove",
+      "hex": "#A3A8AC",
+      "rgb": [
+        163,
+        168,
+        172
+      ],
+      "labD50": [
+        68.55,
+        -1.25,
+        -2.72
+      ],
+      "oklch": [
+        0.729,
+        0.008,
+        241.7
+      ],
+      "era": "fw26-runway-neutral",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "sweater",
+        "shirt",
+        "trousers"
+      ],
+      "aliases": [
+        "dove grey",
+        "smoke"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-mid-slate",
+      "name": "Mid Slate",
+      "hex": "#646B73",
+      "rgb": [
+        100,
+        107,
+        115
+      ],
+      "labD50": [
+        44.82,
+        -1.44,
+        -5.45
+      ],
+      "oklch": [
+        0.525,
+        0.015,
+        251.7
+      ],
+      "era": "modern-workwear-neutral",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "trousers",
+        "chinos",
+        "jacket"
+      ],
+      "aliases": [
+        "medium grey",
+        "slate"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-steel-pewter",
+      "name": "Steel Pewter",
+      "hex": "#6F767D",
+      "rgb": [
+        111,
+        118,
+        125
+      ],
+      "labD50": [
+        49.21,
+        -1.59,
+        -4.81
+      ],
+      "oklch": [
+        0.562,
+        0.014,
+        248.1
+      ],
+      "era": "fw26-runway-neutral",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "trousers",
+        "blazer",
+        "sweater"
+      ],
+      "aliases": [
+        "pewter",
+        "steel grey"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-warm-greige",
+      "name": "Warm Greige",
+      "hex": "#A8A095",
+      "rgb": [
+        168,
+        160,
+        149
+      ],
+      "labD50": [
+        66.32,
+        1.56,
+        6.85
+      ],
+      "oklch": [
+        0.709,
+        0.018,
+        76.1
+      ],
+      "era": "modern-quiet-luxury",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "trousers",
+        "overcoat",
+        "sweater",
+        "tshirt"
+      ],
+      "aliases": [
+        "greige",
+        "grey beige"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-soft-taupe",
+      "name": "Soft Taupe",
+      "hex": "#8E8277",
+      "rgb": [
+        142,
+        130,
+        119
+      ],
+      "labD50": [
+        55.22,
+        3.26,
+        7.71
+      ],
+      "oklch": [
+        0.614,
+        0.022,
+        64.9
+      ],
+      "era": "modern-quiet-luxury",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "trousers",
+        "cardigan",
+        "overshirt",
+        "shoes"
+      ],
+      "aliases": [
+        "taupe",
+        "warm grey"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-mushroom",
+      "name": "Mushroom",
+      "hex": "#7E7266",
+      "rgb": [
+        126,
+        114,
+        102
+      ],
+      "labD50": [
+        48.9,
+        3.25,
+        8.46
+      ],
+      "oklch": [
+        0.56,
+        0.023,
+        67.3
+      ],
+      "era": "modern-earth-neutral",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "overcoat",
+        "trousers",
+        "sweater"
+      ],
+      "aliases": [
+        "dark taupe",
+        "earth grey"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-stone-khaki",
+      "name": "Stone Khaki",
+      "hex": "#B5A894",
+      "rgb": [
+        181,
+        168,
+        148
+      ],
+      "labD50": [
+        69.57,
+        2.38,
+        12.16
+      ],
+      "oklch": [
+        0.737,
+        0.032,
+        78.7
+      ],
+      "era": "modern-chino-neutral",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "chinos",
+        "trousers",
+        "shorts",
+        "overcoat"
+      ],
+      "aliases": [
+        "stone",
+        "khaki",
+        "beige"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-sand-linen",
+      "name": "Sand Linen",
+      "hex": "#D6CBB8",
+      "rgb": [
+        214,
+        203,
+        184
+      ],
+      "labD50": [
+        82.21,
+        1.61,
+        10.96
+      ],
+      "oklch": [
+        0.846,
+        0.029,
+        81.5
+      ],
+      "era": "modern-resort-linen",
+      "family": "neutral",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "shorts",
+        "shirt",
+        "chinos",
+        "tshirt"
+      ],
+      "aliases": [
+        "sand",
+        "light beige",
+        "oatmeal"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-ice-wash-denim",
+      "name": "Ice Wash Denim",
+      "hex": "#9EB4C8",
+      "rgb": [
+        158,
+        180,
+        200
+      ],
+      "labD50": [
+        72.11,
+        -4.58,
+        -12.87
+      ],
+      "oklch": [
+        0.76,
+        0.038,
+        245.8
+      ],
+      "era": "post-1980s-stonewash-denim",
+      "family": "blue",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "jeans",
+        "shorts",
+        "jacket"
+      ],
+      "aliases": [
+        "light denim",
+        "light blue jeans",
+        "ice blue"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-light-chambray",
+      "name": "Light Chambray",
+      "hex": "#7C9AB8",
+      "rgb": [
+        124,
+        154,
+        184
+      ],
+      "labD50": [
+        62.13,
+        -5.31,
+        -19.26
+      ],
+      "oklch": [
+        0.674,
+        0.056,
+        248.7
+      ],
+      "era": "modern-oxford-chambray",
+      "family": "blue",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "shirt",
+        "jeans",
+        "shorts"
+      ],
+      "aliases": [
+        "chambray",
+        "sky denim",
+        "light blue"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-vintage-mid-wash",
+      "name": "Vintage Mid-Wash",
+      "hex": "#4F6E8E",
+      "rgb": [
+        79,
+        110,
+        142
+      ],
+      "labD50": [
+        45.02,
+        -4.79,
+        -21.41
+      ],
+      "oklch": [
+        0.527,
+        0.062,
+        249.9
+      ],
+      "era": "post-1970s-synthetic-indigo",
+      "family": "blue",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "jeans",
+        "jacket",
+        "overshirt"
+      ],
+      "aliases": [
+        "mid wash",
+        "blue jeans",
+        "denim"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-indigo-selvedge",
+      "name": "Indigo Selvedge",
+      "hex": "#273A54",
+      "rgb": [
+        39,
+        58,
+        84
+      ],
+      "labD50": [
+        23.74,
+        -1.42,
+        -18.38
+      ],
+      "oklch": [
+        0.345,
+        0.052,
+        256.4
+      ],
+      "era": "modern-raw-denim",
+      "family": "blue",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "jeans",
+        "jacket",
+        "overshirt"
+      ],
+      "aliases": [
+        "raw denim",
+        "dark denim",
+        "dark jeans"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-midnight-navy",
+      "name": "Midnight Navy",
+      "hex": "#1B263B",
+      "rgb": [
+        27,
+        38,
+        59
+      ],
+      "labD50": [
+        14.95,
+        0.47,
+        -15.23
+      ],
+      "oklch": [
+        0.269,
+        0.042,
+        262.7
+      ],
+      "era": "modern-tailoring-navy",
+      "family": "blue",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "blazer",
+        "overcoat",
+        "trousers",
+        "chinos",
+        "sweater"
+      ],
+      "aliases": [
+        "navy",
+        "dark blue",
+        "navy blue"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-poseidon-blue",
+      "name": "Poseidon Blue",
+      "hex": "#1C3F5E",
+      "rgb": [
+        28,
+        63,
+        94
+      ],
+      "labD50": [
+        25.26,
+        -4.44,
+        -22.59
+      ],
+      "oklch": [
+        0.358,
+        0.068,
+        247.7
+      ],
+      "era": "pantone-aw26-seasonless",
+      "family": "blue",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "blazer",
+        "overcoat",
+        "shirt",
+        "sweater"
+      ],
+      "aliases": [
+        "deep blue",
+        "petrol navy"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-phthalo-petrol",
+      "name": "Phthalo Petrol",
+      "hex": "#0F4C5C",
+      "rgb": [
+        15,
+        76,
+        92
+      ],
+      "labD50": [
+        29.25,
+        -14.73,
+        -15.19
+      ],
+      "oklch": [
+        0.387,
+        0.064,
+        220.1
+      ],
+      "era": "post-1935-phthalocyanine",
+      "family": "blue",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "jacket",
+        "overshirt",
+        "sweater"
+      ],
+      "aliases": [
+        "petrol",
+        "teal blue",
+        "deep teal"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-electric-cobalt",
+      "name": "Electric Cobalt",
+      "hex": "#2347B5",
+      "rgb": [
+        35,
+        71,
+        181
+      ],
+      "labD50": [
+        33.33,
+        20.46,
+        -63.23
+      ],
+      "oklch": [
+        0.445,
+        0.179,
+        265.5
+      ],
+      "era": "yinmn-inspired-2009",
+      "family": "blue",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "sweater",
+        "hoodie",
+        "shoes",
+        "cap"
+      ],
+      "aliases": [
+        "cobalt",
+        "royal blue",
+        "electric blue"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-powder-blue",
+      "name": "Powder Blue",
+      "hex": "#B0C8DF",
+      "rgb": [
+        176,
+        200,
+        223
+      ],
+      "labD50": [
+        79.35,
+        -4.71,
+        -14.35
+      ],
+      "oklch": [
+        0.822,
+        0.042,
+        247.2
+      ],
+      "era": "modern-poplin-shirting",
+      "family": "blue",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "shirt",
+        "tshirt",
+        "polo"
+      ],
+      "aliases": [
+        "baby blue",
+        "pastel blue",
+        "ice blue"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-aqua-splash",
+      "name": "Aqua Splash",
+      "hex": "#85CED1",
+      "rgb": [
+        133,
+        206,
+        209
+      ],
+      "labD50": [
+        78.07,
+        -23.12,
+        -9.12
+      ],
+      "oklch": [
+        0.805,
+        0.073,
+        199.1
+      ],
+      "era": "pantone-2027-coty",
+      "family": "blue",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "tshirt",
+        "polo",
+        "shorts",
+        "cap"
+      ],
+      "aliases": [
+        "aqua",
+        "cyan",
+        "turquoise"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-sage-mist",
+      "name": "Sage Mist",
+      "hex": "#8C9C8A",
+      "rgb": [
+        140,
+        156,
+        138
+      ],
+      "labD50": [
+        62.68,
+        -8.54,
+        7.44
+      ],
+      "oklch": [
+        0.675,
+        0.032,
+        142.1
+      ],
+      "era": "modern-gorpcore-sage",
+      "family": "green",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "tshirt",
+        "hoodie",
+        "shorts",
+        "overshirt"
+      ],
+      "aliases": [
+        "sage",
+        "muted green",
+        "grey green"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-eucalyptus",
+      "name": "Eucalyptus",
+      "hex": "#6E8577",
+      "rgb": [
+        110,
+        133,
+        119
+      ],
+      "labD50": [
+        53.39,
+        -10.85,
+        4.68
+      ],
+      "oklch": [
+        0.594,
+        0.034,
+        158.5
+      ],
+      "era": "modern-athleisure-green",
+      "family": "green",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "tshirt",
+        "sweater",
+        "jacket",
+        "cap"
+      ],
+      "aliases": [
+        "dusty green",
+        "blue green"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-matcha",
+      "name": "Matcha",
+      "hex": "#8A9A5B",
+      "rgb": [
+        138,
+        154,
+        91
+      ],
+      "labD50": [
+        61.18,
+        -13.75,
+        31.02
+      ],
+      "oklch": [
+        0.658,
+        0.088,
+        120.5
+      ],
+      "era": "modern-knitwear-green",
+      "family": "green",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "sweater",
+        "tshirt",
+        "polo",
+        "cap"
+      ],
+      "aliases": [
+        "mossy green",
+        "soft olive"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-olive-drab",
+      "name": "Olive Drab",
+      "hex": "#5D6642",
+      "rgb": [
+        93,
+        102,
+        66
+      ],
+      "labD50": [
+        41.67,
+        -8.55,
+        19.18
+      ],
+      "oklch": [
+        0.493,
+        0.055,
+        119.9
+      ],
+      "era": "post-1940s-utility-surplus",
+      "family": "green",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "chinos",
+        "jacket",
+        "overshirt",
+        "trousers"
+      ],
+      "aliases": [
+        "olive",
+        "army green",
+        "military green"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-burnished-olive",
+      "name": "Burnished Olive",
+      "hex": "#556045",
+      "rgb": [
+        85,
+        96,
+        69
+      ],
+      "labD50": [
+        39.19,
+        -8.43,
+        14
+      ],
+      "oklch": [
+        0.472,
+        0.044,
+        126
+      ],
+      "era": "modern-utility-tailoring",
+      "family": "green",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "trousers",
+        "chinos",
+        "shorts",
+        "jacket"
+      ],
+      "aliases": [
+        "dark olive",
+        "olive green"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-deep-pine",
+      "name": "Deep Pine",
+      "hex": "#1D3B32",
+      "rgb": [
+        29,
+        59,
+        50
+      ],
+      "labD50": [
+        22.31,
+        -13.74,
+        1.93
+      ],
+      "oklch": [
+        0.326,
+        0.04,
+        172.3
+      ],
+      "era": "fw26-runway-green",
+      "family": "green",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "overcoat",
+        "overshirt",
+        "sweater",
+        "jacket"
+      ],
+      "aliases": [
+        "pine",
+        "dark green",
+        "hunter green"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-forest-green",
+      "name": "Forest Green",
+      "hex": "#1F4432",
+      "rgb": [
+        31,
+        68,
+        50
+      ],
+      "labD50": [
+        25.69,
+        -17.69,
+        6.68
+      ],
+      "oklch": [
+        0.353,
+        0.053,
+        160.7
+      ],
+      "era": "modern-heritage-green",
+      "family": "green",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "hoodie",
+        "sweater",
+        "cap",
+        "jacket"
+      ],
+      "aliases": [
+        "forest",
+        "bottle green",
+        "racing green"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-transformative-teal",
+      "name": "Transformative Teal",
+      "hex": "#1F4E4A",
+      "rgb": [
+        31,
+        78,
+        74
+      ],
+      "labD50": [
+        29.87,
+        -17.53,
+        -2.74
+      ],
+      "oklch": [
+        0.39,
+        0.052,
+        187.7
+      ],
+      "era": "wgsn-coloro-2026",
+      "family": "green",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "overcoat",
+        "jacket",
+        "overshirt",
+        "sweater"
+      ],
+      "aliases": [
+        "teal",
+        "dark teal"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-emerald-phthalo",
+      "name": "Emerald Phthalo",
+      "hex": "#0C6B4C",
+      "rgb": [
+        12,
+        107,
+        76
+      ],
+      "labD50": [
+        39.68,
+        -32.86,
+        9.86
+      ],
+      "oklch": [
+        0.469,
+        0.096,
+        164.2
+      ],
+      "era": "post-1938-phthalocyanine",
+      "family": "green",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "sweater",
+        "polo",
+        "cap"
+      ],
+      "aliases": [
+        "emerald",
+        "bright green"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-soft-mint",
+      "name": "Soft Mint",
+      "hex": "#B8D8C8",
+      "rgb": [
+        184,
+        216,
+        200
+      ],
+      "labD50": [
+        83.65,
+        -13.33,
+        4.18
+      ],
+      "oklch": [
+        0.854,
+        0.04,
+        163.8
+      ],
+      "era": "modern-pastel-athleisure",
+      "family": "green",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "tshirt",
+        "polo",
+        "shoes"
+      ],
+      "aliases": [
+        "mint",
+        "pastel green"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-camel",
+      "name": "Camel",
+      "hex": "#C69F6F",
+      "rgb": [
+        198,
+        159,
+        111
+      ],
+      "labD50": [
+        68.3,
+        10.31,
+        30.8
+      ],
+      "oklch": [
+        0.727,
+        0.079,
+        71.9
+      ],
+      "era": "modern-cashmere-heritage",
+      "family": "brown",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "overcoat",
+        "blazer",
+        "sweater",
+        "chinos"
+      ],
+      "aliases": [
+        "camel",
+        "tan",
+        "light brown"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-raw-camel",
+      "name": "Raw Camel",
+      "hex": "#C19A6B",
+      "rgb": [
+        193,
+        154,
+        107
+      ],
+      "labD50": [
+        66.46,
+        10.51,
+        30.46
+      ],
+      "oklch": [
+        0.711,
+        0.078,
+        71.2
+      ],
+      "era": "modern-heritage-coat",
+      "family": "brown",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "overcoat",
+        "blazer",
+        "cardigan"
+      ],
+      "aliases": [
+        "warm tan",
+        "camel brown"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-mocha-mousse",
+      "name": "Mocha Mousse",
+      "hex": "#A47864",
+      "rgb": [
+        164,
+        120,
+        100
+      ],
+      "labD50": [
+        54.55,
+        15.77,
+        18.12
+      ],
+      "oklch": [
+        0.611,
+        0.063,
+        45.5
+      ],
+      "era": "pantone-2025-coty",
+      "family": "brown",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "tshirt",
+        "overshirt",
+        "sweater",
+        "boots"
+      ],
+      "aliases": [
+        "mocha",
+        "warm brown",
+        "taupe brown"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-saddle-tan",
+      "name": "Saddle Tan",
+      "hex": "#9B6238",
+      "rgb": [
+        155,
+        98,
+        56
+      ],
+      "labD50": [
+        47.35,
+        20.73,
+        33.57
+      ],
+      "oklch": [
+        0.55,
+        0.094,
+        55.7
+      ],
+      "era": "modern-leather-craft",
+      "family": "brown",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "belt",
+        "boots",
+        "shoes",
+        "bag"
+      ],
+      "aliases": [
+        "tan leather",
+        "cognac tan"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-cognac-suede",
+      "name": "Cognac Suede",
+      "hex": "#7D4825",
+      "rgb": [
+        125,
+        72,
+        37
+      ],
+      "labD50": [
+        36.59,
+        20.85,
+        30.61
+      ],
+      "oklch": [
+        0.457,
+        0.087,
+        52.2
+      ],
+      "era": "modern-suede-footwear",
+      "family": "brown",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "boots",
+        "shoes",
+        "belt",
+        "bag"
+      ],
+      "aliases": [
+        "cognac",
+        "chestnut",
+        "brown leather"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-espresso-bean",
+      "name": "Espresso Bean",
+      "hex": "#3B2820",
+      "rgb": [
+        59,
+        40,
+        32
+      ],
+      "labD50": [
+        18.28,
+        8.26,
+        8.99
+      ],
+      "oklch": [
+        0.297,
+        0.032,
+        43.8
+      ],
+      "era": "fw26-runway-brown",
+      "family": "brown",
+      "isUniversalNeutral": true,
+      "commonGarments": [
+        "overcoat",
+        "boots",
+        "trousers",
+        "cardigan"
+      ],
+      "aliases": [
+        "espresso",
+        "dark brown",
+        "chocolate"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-blush-pink",
+      "name": "Blush Pink",
+      "hex": "#E4BFC2",
+      "rgb": [
+        228,
+        191,
+        194
+      ],
+      "labD50": [
+        80.67,
+        13.96,
+        3.68
+      ],
+      "oklch": [
+        0.837,
+        0.042,
+        12.5
+      ],
+      "era": "modern-streetwear-pastel",
+      "family": "red",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "tshirt",
+        "shirt",
+        "hoodie"
+      ],
+      "aliases": [
+        "pink",
+        "light pink",
+        "pastel pink"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-muted-rose",
+      "name": "Muted Rose",
+      "hex": "#B38A8E",
+      "rgb": [
+        179,
+        138,
+        142
+      ],
+      "labD50": [
+        61.56,
+        16.54,
+        4.2
+      ],
+      "oklch": [
+        0.673,
+        0.05,
+        12
+      ],
+      "era": "modern-dusty-rose",
+      "family": "red",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "tshirt",
+        "shirt",
+        "sweater"
+      ],
+      "aliases": [
+        "dusty rose",
+        "millennial pink",
+        "mauve"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-terracotta-clay",
+      "name": "Terracotta Clay",
+      "hex": "#A85D43",
+      "rgb": [
+        168,
+        93,
+        67
+      ],
+      "labD50": [
+        48.13,
+        29.52,
+        28.92
+      ],
+      "oklch": [
+        0.56,
+        0.106,
+        39.7
+      ],
+      "era": "modern-earth-accent",
+      "family": "red",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "overshirt",
+        "cap",
+        "sweater",
+        "shorts"
+      ],
+      "aliases": [
+        "terracotta",
+        "burnt orange",
+        "clay"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-rust",
+      "name": "Rust",
+      "hex": "#9B4628",
+      "rgb": [
+        155,
+        70,
+        40
+      ],
+      "labD50": [
+        40.92,
+        34.79,
+        35.23
+      ],
+      "oklch": [
+        0.499,
+        0.122,
+        39.4
+      ],
+      "era": "modern-autumn-knit",
+      "family": "red",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "sweater",
+        "overshirt",
+        "jacket"
+      ],
+      "aliases": [
+        "burnt rust",
+        "copper red"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-oxblood-wine",
+      "name": "Oxblood Wine",
+      "hex": "#5C1E26",
+      "rgb": [
+        92,
+        30,
+        38
+      ],
+      "labD50": [
+        21.69,
+        29.37,
+        10.59
+      ],
+      "oklch": [
+        0.333,
+        0.091,
+        15.9
+      ],
+      "era": "modern-burgundy-knit",
+      "family": "red",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "sweater",
+        "blazer",
+        "boots",
+        "cap"
+      ],
+      "aliases": [
+        "oxblood",
+        "burgundy",
+        "maroon",
+        "wine"
+      ],
+      "source": "modern",
+      "versatility": "high"
+    },
+    {
+      "id": "mod-burgundy-berry",
+      "name": "Burgundy Berry",
+      "hex": "#6F2335",
+      "rgb": [
+        111,
+        35,
+        53
+      ],
+      "labD50": [
+        26.61,
+        35.19,
+        7.76
+      ],
+      "oklch": [
+        0.378,
+        0.108,
+        9.6
+      ],
+      "era": "post-1955-quinacridone",
+      "family": "red",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "hoodie",
+        "sweater",
+        "overshirt"
+      ],
+      "aliases": [
+        "berry",
+        "deep burgundy",
+        "plum red"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-quinacridone-magenta",
+      "name": "Quinacridone Magenta",
+      "hex": "#A8245E",
+      "rgb": [
+        168,
+        36,
+        94
+      ],
+      "labD50": [
+        38.99,
+        55.71,
+        0.3
+      ],
+      "oklch": [
+        0.493,
+        0.173,
+        359.5
+      ],
+      "era": "post-1958-quinacridone",
+      "family": "red",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "tshirt",
+        "cap",
+        "shoes"
+      ],
+      "aliases": [
+        "magenta",
+        "hot berry",
+        "fuchsia"
+      ],
+      "source": "modern",
+      "versatility": "low"
+    },
+    {
+      "id": "mod-coral-red",
+      "name": "Coral Red",
+      "hex": "#DF6B5A",
+      "rgb": [
+        223,
+        107,
+        90
+      ],
+      "labD50": [
+        59.51,
+        45.26,
+        32.02
+      ],
+      "oklch": [
+        0.663,
+        0.148,
+        30.1
+      ],
+      "era": "modern-summer-resort",
+      "family": "red",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "shorts",
+        "tshirt",
+        "polo"
+      ],
+      "aliases": [
+        "coral",
+        "salmon red"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-butter-yellow",
+      "name": "Butter Yellow",
+      "hex": "#F3E3A6",
+      "rgb": [
+        243,
+        227,
+        166
+      ],
+      "labD50": [
+        90.47,
+        -0.9,
+        31.97
+      ],
+      "oklch": [
+        0.914,
+        0.08,
+        95.2
+      ],
+      "era": "modern-spring-pastel",
+      "family": "yellow",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "tshirt",
+        "shirt",
+        "sweater"
+      ],
+      "aliases": [
+        "yellow",
+        "pastel yellow",
+        "pale yellow"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-mustard-ochre",
+      "name": "Mustard Ochre",
+      "hex": "#C6942D",
+      "rgb": [
+        198,
+        148,
+        45
+      ],
+      "labD50": [
+        64.93,
+        12.56,
+        58.26
+      ],
+      "oklch": [
+        0.697,
+        0.129,
+        81.1
+      ],
+      "era": "modern-workwear-accent",
+      "family": "yellow",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "sweater",
+        "cap",
+        "overshirt"
+      ],
+      "aliases": [
+        "mustard",
+        "ochre",
+        "gold"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-warm-amber",
+      "name": "Warm Amber",
+      "hex": "#C88A3B",
+      "rgb": [
+        200,
+        138,
+        59
+      ],
+      "labD50": [
+        62.79,
+        19.08,
+        50.57
+      ],
+      "oklch": [
+        0.681,
+        0.121,
+        69.6
+      ],
+      "era": "fw26-runway-accent",
+      "family": "yellow",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "cap",
+        "belt",
+        "sweater",
+        "bag"
+      ],
+      "aliases": [
+        "amber",
+        "honey"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-aubergine-plum",
+      "name": "Aubergine Plum",
+      "hex": "#3E263D",
+      "rgb": [
+        62,
+        38,
+        61
+      ],
+      "labD50": [
+        18.99,
+        14.97,
+        -10
+      ],
+      "oklch": [
+        0.308,
+        0.052,
+        328.2
+      ],
+      "era": "fw26-runway-purple",
+      "family": "purple",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "sweater",
+        "overcoat",
+        "trousers"
+      ],
+      "aliases": [
+        "aubergine",
+        "plum",
+        "dark purple"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-lavender-mist",
+      "name": "Lavender Mist",
+      "hex": "#C3B9D4",
+      "rgb": [
+        195,
+        185,
+        212
+      ],
+      "labD50": [
+        76.63,
+        7.47,
+        -12.3
+      ],
+      "oklch": [
+        0.802,
+        0.039,
+        302.3
+      ],
+      "era": "modern-pastel-streetwear",
+      "family": "purple",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "hoodie",
+        "tshirt",
+        "shirt"
+      ],
+      "aliases": [
+        "lavender",
+        "lilac",
+        "light purple"
+      ],
+      "source": "modern",
+      "versatility": "medium"
+    },
+    {
+      "id": "mod-neon-volt",
+      "name": "Neon Volt",
+      "hex": "#C8FF2E",
+      "rgb": [
+        200,
+        255,
+        46
+      ],
+      "labD50": [
+        93.76,
+        -36.74,
+        82.72
+      ],
+      "oklch": [
+        0.929,
+        0.221,
+        124.4
+      ],
+      "era": "post-1960s-fluorescent-athleisure",
+      "family": "accent",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "shoes",
+        "cap",
+        "shorts"
+      ],
+      "aliases": [
+        "neon",
+        "volt",
+        "lime",
+        "high vis"
+      ],
+      "source": "modern",
+      "versatility": "low"
+    },
+    {
+      "id": "mod-high-vis-orange",
+      "name": "High-Vis Orange",
+      "hex": "#FF6422",
+      "rgb": [
+        255,
+        100,
+        34
+      ],
+      "labD50": [
+        62.91,
+        58.16,
+        64.54
+      ],
+      "oklch": [
+        0.694,
+        0.202,
+        40.2
+      ],
+      "era": "post-1960s-fluorescent-athleisure",
+      "family": "accent",
+      "isUniversalNeutral": false,
+      "commonGarments": [
+        "cap",
+        "shoes",
+        "bag"
+      ],
+      "aliases": [
+        "neon orange",
+        "safety orange",
+        "orange"
+      ],
+      "source": "modern",
+      "versatility": "low"
+    }
+  ]
+}

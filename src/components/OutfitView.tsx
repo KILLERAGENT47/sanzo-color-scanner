@@ -1084,6 +1084,11 @@ export function OutfitView({
                             ? ` · ${suggestion.ownedCount} owned`
                             : ""}
                         </span>
+                        {suggestion.neutralBridge && (
+                          <span className="rounded-full bg-[var(--paper-deep)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ink-secondary)]">
+                            Neutral + Wada
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-1">
                         <button

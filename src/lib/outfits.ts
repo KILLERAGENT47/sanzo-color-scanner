@@ -1,3 +1,4 @@
+import { isUniversalNeutralHex } from "./modern-colors";
 import {
   filterPalettesByColorsAndSize,
   getAllPalettes,
@@ -274,6 +275,8 @@ export interface OutfitSuggestion {
   readonly assignments: Record<string, SanzoColor>;
   readonly ownedCount: number;
   readonly score: number;
+  /** True when a locked universal neutral (e.g., Optic White / #ffffff) is layered over an original Wada palette */
+  readonly neutralBridge?: boolean;
 }
 
 function assignPaletteToSlots(
@@ -405,6 +408,72 @@ export function findOutfitSuggestions(
   });
 
   scored.sort((a, b) => b.score - a.score || a.palette.id - b.palette.id);
+
+  // Universal-neutral fallback: Sanzo Wada's 1933 book only has 1 pure White (#ffffff)
+  // palette (No. 55) because the cream paper acted as white. When a user locks White
+  // or another universal neutral and gets < 4 exact matches, pair it as a layered
+  // neutral anchor with authentic Wada palettes (clearly flagged neutralBridge: true).
+  const neutralLockedHexes = lockedHexes.filter((h) => isUniversalNeutralHex(h));
+  const nonNeutralLockedHexes = lockedHexes.filter(
+    (h) => !isUniversalNeutralHex(h)
+  );
+
+  if (scored.length < 4 && neutralLockedHexes.length > 0) {
+    const existingIds = new Set(scored.map((s) => s.palette.id));
+    const bridgePool =
+      nonNeutralLockedHexes.length > 0
+        ? filterPalettesByColorsAndSize(nonNeutralLockedHexes, explicitSize)
+        : explicitSize
+          ? getAllPalettes().filter((p) => p.size === explicitSize)
+          : getAllPalettes();
+
+    const bridges: OutfitSuggestion[] = [];
+    for (const palette of bridgePool) {
+      if (existingIds.has(palette.id)) continue;
+      const assignments = assignPaletteToSlots(palette, slots, 0);
+      // Keep the user's actual locked neutral colour visible on its garment slot
+      for (const slot of slots) {
+        if (slot.colorHex && isUniversalNeutralHex(slot.colorHex)) {
+          const sanzoNeutral = getColorByHex(slot.colorHex);
+          if (sanzoNeutral) {
+            assignments[slot.pieceId] = sanzoNeutral;
+          }
+        }
+      }
+      const ownedCount = owned
+        ? palette.colors.filter((c) => owned.has(c.hex)).length
+        : 0;
+
+      let bridgeScore = 0;
+      if (palette.size === desiredSize) bridgeScore += 24;
+      else if (palette.size < desiredSize) bridgeScore += 10;
+      bridgeScore += ownedCount * 10;
+
+      const upper = slots.find((s) => s.layer <= 2);
+      const bottom = slots.find((s) => s.layer === 3);
+      if (upper && bottom) {
+        const uc = assignments[upper.pieceId];
+        const bc = assignments[bottom.pieceId];
+        if (uc && bc) {
+          bridgeScore += Math.min(20, Math.abs(uc.labD50[0] - bc.labD50[0]) * 0.35);
+        }
+      }
+
+      bridges.push({
+        palette,
+        assignments,
+        ownedCount,
+        score: Number((bridgeScore * 0.85).toFixed(1)),
+        neutralBridge: true,
+      });
+    }
+
+    bridges.sort((a, b) => b.score - a.score || a.palette.id - b.palette.id);
+    const maxTotal = options.limit ?? 12;
+    const needed = Math.max(0, maxTotal - scored.length);
+    scored.push(...bridges.slice(0, needed));
+  }
+
   return options.limit ? scored.slice(0, options.limit) : scored;
 }
 
