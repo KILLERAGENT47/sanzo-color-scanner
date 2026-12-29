@@ -5,6 +5,8 @@ import { ArrowLeft, Bookmark, Check, Copy, Search } from "lucide-react";
 import { PaletteDetailSheet } from "@/components/PaletteDetailSheet";
 import { findNearestColorWithPaletteSize } from "@/lib/color-matcher";
 import { getReadableTextColor } from "@/lib/color-space";
+import { generateTheoryPalettesForSize } from "@/lib/color-theory-generator";
+import { isUniversalNeutralHex } from "@/lib/modern-colors";
 import { filterPalettesByColorsAndSize } from "@/lib/palette-index";
 import {
   formatSkinProfileLabel,
@@ -85,6 +87,14 @@ export function ResultsView({
     () => filterPalettesByColorsAndSize(activeHexes, size),
     [activeHexes, size]
   );
+  const isNeutralBase = isUniversalNeutralHex(baseColor.hex);
+  const theoryPalettes = useMemo(
+    () =>
+      isNeutralBase
+        ? generateTheoryPalettesForSize(baseColor.hex, size, pairColor?.hex, 6)
+        : [],
+    [isNeutralBase, baseColor.hex, size, pairColor?.hex]
+  );
   const rankedPalettes = useMemo<
     readonly { palette: Palette; fit: SkinPaletteFit | null }[]
   >(() => {
@@ -95,10 +105,10 @@ export function ResultsView({
   }, [palettes, sortBySkin, skinProfile]);
   const fallback = useMemo(
     () =>
-      palettes.length === 0
+      palettes.length === 0 && theoryPalettes.length === 0
         ? findNearestColorWithPaletteSize(baseColor.hex, size, pairColor?.hex)
         : null,
-    [palettes.length, baseColor.hex, size, pairColor?.hex]
+    [palettes.length, theoryPalettes.length, baseColor.hex, size, pairColor?.hex]
   );
 
   const copyHex = async (hex: string) => {
@@ -237,15 +247,16 @@ export function ResultsView({
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-12 pt-5">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2 px-0.5">
           <h1 className="font-display text-2xl text-[var(--ink)]">
-            {palettes.length} original {size}-colour{" "}
-            {palettes.length === 1 ? "combination" : "combinations"}
+            {palettes.length > 0
+              ? `${palettes.length} original ${size}-colour ${palettes.length === 1 ? "combination" : "combinations"}`
+              : `${theoryPalettes.length} colour-theory ${size}-colour combos`}
           </h1>
           <span className="text-xs text-[var(--ink-muted)]">
             Tap any swatch to copy HEX
           </span>
         </div>
 
-        {palettes.length === 0 ? (
+        {palettes.length === 0 && theoryPalettes.length === 0 ? (
           <div className="card-surface rounded-[18px] p-7 text-center">
             <p className="text-sm font-medium text-[var(--ink)]">
               No {size}-colour combinations contain{" "}
@@ -423,6 +434,110 @@ export function ResultsView({
               );
             })}
           </div>
+        )}
+
+        {theoryPalettes.length > 0 && (
+          <section className="mt-6 space-y-3" aria-label="Modern colour-theory combinations">
+            <div className="flex items-baseline justify-between px-0.5">
+              <h2 className="font-display text-lg font-bold text-[var(--ink)]">
+                Color-theory combos
+              </h2>
+              <span className="text-[11px] text-[var(--ink-muted)]">
+                Modern OKLCH · Non-Sanzo
+              </span>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {theoryPalettes.map((theory) => (
+                <article
+                  key={theory.id}
+                  className="card-surface overflow-hidden rounded-[18px]"
+                >
+                  <div
+                    className="grid h-24 w-full"
+                    style={{
+                      gridTemplateColumns: `repeat(${theory.colors.length}, minmax(0, 1fr))`,
+                    }}
+                  >
+                    {theory.colors.map((c) => {
+                      const isBase =
+                        c.hex.toLowerCase() === baseColor.hex.toLowerCase();
+                      const ink = getReadableTextColor(c.hex);
+                      return (
+                        <button
+                          key={`${theory.id}-${c.hex}`}
+                          type="button"
+                          onClick={() => void copyHex(c.hex)}
+                          aria-label={`Copy ${c.name} hex code ${c.hex.toUpperCase()}`}
+                          className="relative flex h-full w-full items-end justify-start p-2 text-left transition-opacity hover:opacity-90"
+                          style={{ backgroundColor: c.hex, color: ink }}
+                        >
+                          {isBase && (
+                            <span className="rounded-full bg-black/15 px-1.5 py-0.5 text-[9px] font-semibold">
+                              Base
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <div className="space-y-2 p-3.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-display text-[15px] font-bold leading-none text-[var(--ink)]">
+                            {theory.title}
+                          </span>
+                          <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[9.5px] font-semibold text-[var(--accent)]">
+                            {theory.harmonyType}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] leading-snug text-[var(--ink-muted)]">
+                          {theory.explanation}
+                        </p>
+                      </div>
+                      <span
+                        className={`tabular shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          theory.grading.warning
+                            ? "bg-[var(--warn-bg)] text-[var(--warn-ink)]"
+                            : "bg-[var(--ink)] text-white"
+                        }`}
+                      >
+                        Score {theory.grading.score}
+                      </span>
+                    </div>
+                    <ul className="divide-y divide-[var(--rule)] border-t border-[var(--rule)]">
+                      {theory.colors.map((c) => {
+                        const copied = copiedHex === c.hex;
+                        return (
+                          <li
+                            key={`${theory.id}-row-${c.hex}`}
+                            className="flex items-center justify-between gap-2 py-1.5"
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span
+                                className="h-3 w-3 shrink-0 rounded-full border border-black/15"
+                                style={{ backgroundColor: c.hex }}
+                              />
+                              <span className="truncate text-xs text-[var(--ink-secondary)]">
+                                {c.name}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => void copyHex(c.hex)}
+                              className="tabular inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
+                            >
+                              {copied ? "Copied" : c.hex.toUpperCase()}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
         )}
       </main>
 

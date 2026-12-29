@@ -467,3 +467,52 @@ export function generateColorTheoryOutfits(
 
   return byDiversity.slice(0, limit);
 }
+
+/**
+ * Generates exact-size (2, 3, or 4 colour) OKLCH colour-theory palettes for
+ * SizeSelector and ResultsView whenever a universal neutral (e.g., White #ffffff)
+ * or modern shade has few or zero original Sanzo combinations of that size.
+ */
+export function generateTheoryPalettesForSize(
+  baseColorHex: string,
+  size: 2 | 3 | 4,
+  pairColorHex?: string | null,
+  limit = 6
+): TheoryOutfitSuggestion[] {
+  const dummySlots: OutfitPieceSlot[] =
+    size === 2
+      ? [
+          { pieceId: "tshirt", label: "Top", layer: 1, colorHex: baseColorHex },
+          {
+            pieceId: "trousers",
+            label: "Bottom",
+            layer: 3,
+            colorHex: pairColorHex ?? null,
+          },
+        ]
+      : size === 3
+        ? [
+            { pieceId: "tshirt", label: "Top", layer: 1, colorHex: baseColorHex },
+            {
+              pieceId: "overcoat",
+              label: "Outer",
+              layer: 2,
+              colorHex: pairColorHex ?? null,
+            },
+            { pieceId: "trousers", label: "Bottom", layer: 3, colorHex: null },
+          ]
+        : [
+            { pieceId: "tshirt", label: "Top", layer: 1, colorHex: baseColorHex },
+            {
+              pieceId: "overcoat",
+              label: "Outer",
+              layer: 2,
+              colorHex: pairColorHex ?? null,
+            },
+            { pieceId: "trousers", label: "Bottom", layer: 3, colorHex: null },
+            { pieceId: "shoes", label: "Shoes", layer: 4, colorHex: null },
+          ];
+
+  return generateColorTheoryOutfits(dummySlots, { limit });
+}
+

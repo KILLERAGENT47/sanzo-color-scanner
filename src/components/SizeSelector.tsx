@@ -2,6 +2,8 @@
 
 import { ArrowLeft, ChevronRight, Plus, X } from "lucide-react";
 import { findNearestColorWithPaletteSize } from "@/lib/color-matcher";
+import { generateTheoryPalettesForSize } from "@/lib/color-theory-generator";
+import { isUniversalNeutralHex } from "@/lib/modern-colors";
 import { MODE_CONFIG } from "@/lib/modes";
 import { filterPalettesByColorsAndSize } from "@/lib/palette-index";
 import type { AppMode, PaletteSize, SanzoColor } from "@/lib/types";
@@ -137,7 +139,16 @@ export function SizeSelector({
         <div className="mt-7 flex flex-col gap-3">
           {SIZE_OPTIONS.map(({ size, label, hint, blocks }) => {
             const count = filterPalettesByColorsAndSize(activeHexes, size).length;
-            const disabled = count === 0;
+            const isNeutral = isUniversalNeutralHex(baseColor.hex);
+            const theoryCount = isNeutral
+              ? generateTheoryPalettesForSize(
+                  baseColor.hex,
+                  size,
+                  pairColor?.hex,
+                  6
+                ).length
+              : 0;
+            const disabled = count === 0 && theoryCount === 0;
             const fallback = disabled
               ? findNearestColorWithPaletteSize(
                   baseColor.hex,
@@ -182,7 +193,11 @@ export function SizeSelector({
                         {label}
                       </span>
                       <span className="tabular text-xs font-medium text-[var(--ink-muted)]">
-                        {count} {count === 1 ? "combo" : "combos"}
+                        {isNeutral && theoryCount > 0
+                          ? count > 0
+                            ? `${count} Sanzo · +${theoryCount} theory`
+                            : `${theoryCount} theory`
+                          : `${count} ${count === 1 ? "combo" : "combos"}`}
                       </span>
                     </div>
                     <p className="mt-0.5 text-xs text-[var(--ink-secondary)]">
@@ -190,7 +205,9 @@ export function SizeSelector({
                         ? pairColor
                           ? `No ${size}-colour combination contains both colours.`
                           : `No ${size}-colour combination includes ${baseColor.name}.`
-                        : hint}
+                        : count === 0 && theoryCount > 0
+                          ? `Modern OKLCH colour-theory ${size}-colour combos for ${baseColor.name}.`
+                          : hint}
                     </p>
                   </div>
                   {!disabled && (
