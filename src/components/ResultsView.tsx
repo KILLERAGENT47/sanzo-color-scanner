@@ -184,6 +184,12 @@ export function ResultsView({
               {SIZES.map((s) => {
                 const active = s === size;
                 const count = sizeCounts[s];
+                const label =
+                  isNeutralBase && count === 0
+                    ? `${s} col (+6)`
+                    : isNeutralBase && count < 4
+                      ? `${s} col (${count}+6)`
+                      : `${s} col (${count})`;
                 return (
                   <button
                     key={s}
@@ -196,7 +202,7 @@ export function ResultsView({
                         : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
                     }`}
                   >
-                    {s} col ({count})
+                    {label}
                   </button>
                 );
               })}

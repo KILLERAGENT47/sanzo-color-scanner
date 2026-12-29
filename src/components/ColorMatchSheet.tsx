@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ArrowLeft, Check, Search } from "lucide-react";
 import { getReadableTextColor } from "@/lib/color-space";
+import { estimateScanConfidence } from "@/lib/confidence";
 import { MODE_CONFIG } from "@/lib/modes";
 import type {
   AppMode,
@@ -93,9 +94,37 @@ export function ColorMatchSheet({
               </span>
             </div>
           </div>
-          <div className="bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--ink-secondary)]">
-            Lighting shifts camera readings — compare against your{" "}
-            {config.itemNoun} in daylight.
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--ink-secondary)]">
+            {(() => {
+              const nearestGap =
+                matches.length >= 2
+                  ? Math.max(0, matches[1].deltaE - matches[0].deltaE)
+                  : 5;
+              const est = estimateScanConfidence({
+                sampleSpreadDeltaE: sampled.quality
+                  ? sampled.quality.stdDevLuma / 6
+                  : 1.5,
+                nearestGapDeltaE: nearestGap,
+                quality: sampled.quality,
+                referencePatchPresent: sampled.whiteBalanced,
+              });
+              const tone =
+                est.label === "Stable scan"
+                  ? "bg-[#e7f4ec] text-[#1f5c3a]"
+                  : est.label === "Poor lighting"
+                    ? "bg-[var(--err-bg)] text-[var(--err-ink)]"
+                    : "bg-[var(--warn-bg)] text-[var(--warn-ink)]";
+              return (
+                <>
+                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${tone}`}>
+                    {est.label}
+                  </span>
+                  <span className="min-w-0 flex-1 text-[11px] text-[var(--ink-secondary)]">
+                    {est.reasons[0] ?? `Compare against your ${config.itemNoun} in daylight.`}
+                  </span>
+                </>
+              );
+            })()}
           </div>
         </section>
 

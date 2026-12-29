@@ -1,3 +1,4 @@
+import { loadFeedbackEvents, saveFeedbackEvents } from "./feedback";
 import { getColorByHex, getPaletteById } from "./palette-index";
 import { isValidUndertone } from "./skin-tone";
 import type {
@@ -6,6 +7,7 @@ import type {
   SavedOutfit,
   SkinToneProfile,
   SlotAssignment,
+  UserFeedbackEvent,
   WardrobeItem,
 } from "./types";
 
@@ -320,6 +322,7 @@ export interface BackupPayload {
   readonly wardrobe: readonly WardrobeItem[];
   readonly outfits: readonly SavedOutfit[];
   readonly skinProfile?: SkinToneProfile | null;
+  readonly feedback?: readonly UserFeedbackEvent[];
 }
 
 export function exportBackupJson(): string {
@@ -330,13 +333,14 @@ export function exportBackupJson(): string {
     wardrobe: loadWardrobeItems(),
     outfits: loadSavedOutfits(),
     skinProfile: loadSkinProfile(),
+    feedback: loadFeedbackEvents(),
   };
   return JSON.stringify(payload, null, 2);
 }
 
 /**
  * Validates and restores a local JSON backup into localStorage.
- * Every palette ID, colour HEX, and optional skin profile is verified against bundled data.
+ * Every palette ID, colour HEX, optional skin profile, and feedback event is verified.
  */
 export function importBackupJson(raw: string): {
   ok: boolean;
@@ -345,6 +349,7 @@ export function importBackupJson(raw: string): {
   wardrobe?: WardrobeItem[];
   outfits?: SavedOutfit[];
   skinProfile?: SkinToneProfile | null;
+  feedback?: UserFeedbackEvent[];
 } {
   let parsed: unknown;
   try {
@@ -360,7 +365,8 @@ export function importBackupJson(raw: string): {
     !Array.isArray(obj.favorites) &&
     !Array.isArray(obj.wardrobe) &&
     !Array.isArray(obj.outfits) &&
-    !isValidSkinProfile(obj.skinProfile)
+    !isValidSkinProfile(obj.skinProfile) &&
+    !Array.isArray(obj.feedback)
   ) {
     return { ok: false, error: "No Sanzo saved data found in this file." };
   }
@@ -426,6 +432,20 @@ export function importBackupJson(raw: string): {
         ? obj.skinProfile
         : loadSkinProfile();
 
+  const nextFeedback = Array.isArray(obj.feedback)
+    ? obj.feedback.filter((entry): entry is UserFeedbackEvent => {
+        if (!entry || typeof entry !== "object") return false;
+        const e = entry as Partial<UserFeedbackEvent>;
+        return (
+          typeof e.id === "string" &&
+          typeof e.action === "string" &&
+          typeof e.paletteId === "string" &&
+          typeof e.configVersion === "string" &&
+          typeof e.timestamp === "number"
+        );
+      })
+    : loadFeedbackEvents();
+
   writeStorage(FAVORITES_KEY, nextFavorites);
   writeStorage(WARDROBE_KEY, nextWardrobe);
   writeStorage(OUTFITS_KEY, nextOutfits);
@@ -434,6 +454,9 @@ export function importBackupJson(raw: string): {
   } else if (obj.skinProfile === null) {
     clearSkinProfile();
   }
+  if (Array.isArray(obj.feedback)) {
+    saveFeedbackEvents(nextFeedback);
+  }
 
   return {
     ok: true,
@@ -441,5 +464,6 @@ export function importBackupJson(raw: string): {
     wardrobe: nextWardrobe,
     outfits: nextOutfits,
     skinProfile: nextSkinProfile,
+    feedback: nextFeedback,
   };
 }
