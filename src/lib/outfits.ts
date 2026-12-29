@@ -1,4 +1,4 @@
-import { isUniversalNeutralHex } from "./modern-colors";
+import { getModernColorByHex, isUniversalNeutralHex } from "./modern-colors";
 import {
   filterPalettesByColorsAndSize,
   getAllPalettes,
@@ -356,7 +356,14 @@ export function findOutfitSuggestions(
     new Set(
       slots
         .map((s) => s.colorHex)
-        .filter((h): h is string => Boolean(h && getColorByHex(h)))
+        .filter((h): h is string =>
+          Boolean(
+            h &&
+              (getColorByHex(h) ||
+                getModernColorByHex(h) ||
+                isUniversalNeutralHex(h))
+          )
+        )
         .map((h) => h.toLowerCase())
     )
   );
@@ -437,6 +444,20 @@ export function findOutfitSuggestions(
           const sanzoNeutral = getColorByHex(slot.colorHex);
           if (sanzoNeutral) {
             assignments[slot.pieceId] = sanzoNeutral;
+          } else {
+            const modern = getModernColorByHex(slot.colorHex);
+            if (modern) {
+              assignments[slot.pieceId] = {
+                name: modern.name,
+                hex: modern.hex.toLowerCase(),
+                rgb: modern.rgb,
+                cmyk: [0, 0, 0, 0],
+                lab: modern.labD50,
+                labD50: modern.labD50,
+                swatch: 0,
+                combinations: [],
+              };
+            }
           }
         }
       }

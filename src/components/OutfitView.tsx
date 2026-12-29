@@ -29,6 +29,8 @@ import {
   POPULAR_COLOR_WORDS,
   searchSanzoColorsSmart,
 } from "@/lib/color-aliases";
+import { generateColorTheoryOutfits } from "@/lib/color-theory-generator";
+import { searchModernColors } from "@/lib/modern-colors";
 import { findNearestColorWithPaletteSize } from "@/lib/color-matcher";
 import { getReadableTextColor } from "@/lib/color-space";
 import { suggestMissingPieceForPalette } from "@/lib/combo-chooser";
@@ -116,11 +118,40 @@ export function OutfitView({
   const [ruleNotice, setRuleNotice] = useState<string | null>(null);
   const [editingOutfitId, setEditingOutfitId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
+  const [comboSource, setComboSource] = useState<"all" | "sanzo" | "theory">("all");
 
-  const colorResults = useMemo(
-    () => searchSanzoColorsSmart(colorQuery).slice(0, 18),
-    [colorQuery]
-  );
+  const colorResults = useMemo(() => {
+    const sanzo = searchSanzoColorsSmart(colorQuery);
+    const q = colorQuery.trim().toLowerCase();
+    const isNeutralSearch =
+      q === "white" ||
+      q === "black" ||
+      q === "grey" ||
+      q === "gray" ||
+      q === "charcoal" ||
+      q === "cream" ||
+      q === "ecru" ||
+      q === "ivory";
+
+    if (!isNeutralSearch) return sanzo.slice(0, 18);
+
+    const existingHexes = new Set(sanzo.map((c) => c.hex.toLowerCase()));
+    const modernHits = searchModernColors(q)
+      .filter((m) => m.isUniversalNeutral && !existingHexes.has(m.hex.toLowerCase()))
+      .slice(0, 4)
+      .map((m) => ({
+        name: m.name,
+        hex: m.hex.toLowerCase(),
+        rgb: m.rgb,
+        cmyk: [0, 0, 0, 0] as const,
+        lab: m.labD50,
+        labD50: m.labD50,
+        swatch: 0,
+        combinations: [] as readonly number[],
+      }));
+
+    return [...modernHits, ...sanzo].slice(0, 18);
+  }, [colorQuery]);
 
   const suggestions = useMemo(
     () =>
@@ -130,6 +161,15 @@ export function OutfitView({
         limit: 24,
       }),
     [slots, sizeFilter, ownedHexes]
+  );
+
+  const theorySuggestions = useMemo(
+    () =>
+      generateColorTheoryOutfits(slots, {
+        ownedHexes,
+        limit: 6,
+      }),
+    [slots, ownedHexes]
   );
 
   const lockedSlots = useMemo(
@@ -988,10 +1028,41 @@ export function OutfitView({
                   );
                 })}
               </div>
+              <div
+                role="group"
+                aria-label="Outfit source"
+                className="inline-flex rounded-full bg-[var(--paper-deep)] p-0.5"
+              >
+                {([
+                  ["all", "All"],
+                  ["sanzo", "Sanzo"],
+                  ["theory", "Theory"],
+                ] as const).map(([id, label]) => {
+                  const active = comboSource === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => {
+                        void hapticTap("light");
+                        setComboSource(id);
+                      }}
+                      aria-pressed={active}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        active
+                          ? "bg-[var(--accent)] text-white"
+                          : "text-[var(--ink-secondary)]"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
-          {suggestions.length === 0 ? (
+          {comboSource !== "theory" && (suggestions.length === 0 ? (
             <div className="card-surface rounded-[18px] p-6 text-center">
               <p className="text-sm font-medium text-[var(--ink)]">
                 No exact Sanzo combination contains all locked colours together.
@@ -1250,6 +1321,116 @@ export function OutfitView({
                         )}
                       </button>
                     </div>
+                  </article>
+                );
+              })}
+            </div>
+          ))}
+
+          {comboSource !== "sanzo" && theorySuggestions.length > 0 && (
+            <div className="space-y-3.5 pt-2">
+              <div className="flex items-baseline justify-between px-0.5">
+                <h3 className="font-display text-lg font-bold text-[var(--ink)]">
+                  Color-theory combos
+                </h3>
+                <span className="text-[11px] text-[var(--ink-muted)]">
+                  Modern OKLCH · Non-Sanzo
+                </span>
+              </div>
+              {theorySuggestions.map((theory) => {
+                const mannequinItems: MannequinItem[] = slots
+                  .map<MannequinItem | null>((slot) => {
+                    const c = theory.assignments[slot.pieceId];
+                    if (!c) return null;
+                    return {
+                      key: `${theory.id}-${slot.pieceId}`,
+                      pieceId: slot.pieceId,
+                      label: slot.label,
+                      color: c,
+                      isLocked: Boolean(slot.colorHex),
+                    };
+                  })
+                  .filter((item): item is MannequinItem => item !== null);
+                return (
+                  <article
+                    key={theory.id}
+                    className="card-surface overflow-hidden rounded-[18px] p-4"
+                  >
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-display text-[17px] font-bold leading-none text-[var(--ink)]">
+                            {theory.title}
+                          </span>
+                          <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
+                            {theory.harmonyType}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] leading-snug text-[var(--ink-muted)]">
+                          {theory.explanation}
+                        </p>
+                      </div>
+                      <span
+                        className={`tabular shrink-0 rounded-full px-2.5 py-1 text-[10.5px] font-semibold ${
+                          theory.grading.warning
+                            ? "bg-[var(--warn-bg)] text-[var(--warn-ink)]"
+                            : "bg-[var(--ink)] text-white"
+                        }`}
+                      >
+                        Score {theory.grading.score}
+                      </span>
+                    </div>
+
+                    <div className="mb-3">
+                      <OutfitMannequin
+                        items={mannequinItems}
+                        body={mannequinBody}
+                        skinHex={
+                          skinProfile
+                            ? getMonkSwatch(skinProfile.mst).hex
+                            : undefined
+                        }
+                        skinLabel={
+                          skinProfile
+                            ? `Shade ${skinProfile.mst}`
+                            : undefined
+                        }
+                        onOpenSkinTone={onOpenSkinTone}
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      {slots.map((slot) => {
+                        const c = theory.assignments[slot.pieceId];
+                        if (!c) return null;
+                        const ink = getReadableTextColor(c.hex);
+                        return (
+                          <div
+                            key={`${theory.id}-row-${slot.pieceId}`}
+                            className="flex items-center justify-between rounded-[12px] px-3.5 py-2.5"
+                            style={{ backgroundColor: c.hex, color: ink }}
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold">
+                                {slot.label}
+                              </div>
+                              <div className="truncate text-[11px] opacity-85">
+                                {c.name}
+                              </div>
+                            </div>
+                            <span className="tabular font-mono text-[11px] font-semibold uppercase opacity-85">
+                              {c.hex}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {theory.grading.warning && (
+                      <p className="mt-2.5 rounded-[10px] bg-[var(--warn-bg)] px-3 py-1.5 text-[11px] text-[var(--warn-ink)]">
+                        {theory.grading.warning}
+                      </p>
+                    )}
                   </article>
                 );
               })}

@@ -184,6 +184,8 @@ export function searchSanzoColorsSmart(query: string): readonly SanzoColor[] {
 }
 
 export const POPULAR_COLOR_WORDS = [
+  "White",
+  "Black",
   "Red",
   "Navy",
   "Blue",
@@ -195,5 +197,4 @@ export const POPULAR_COLOR_WORDS = [
   "Pink",
   "Yellow",
   "Grey",
-  "Black",
 ] as const;
