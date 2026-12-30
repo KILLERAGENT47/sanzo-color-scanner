@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ArrowLeft, Check, Search } from "lucide-react";
-import { getReadableTextColor } from "@/lib/color-space";
+import { getReadableTextColor, rgbToHsl } from "@/lib/color-space";
 import { estimateScanConfidence } from "@/lib/confidence";
 import { MODE_CONFIG } from "@/lib/modes";
 import type {
@@ -41,8 +41,8 @@ export function ColorMatchSheet({
     matches.find((m) => m.color.hex === selectedHex)?.color ?? matches[0]?.color;
 
   return (
-    <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
+    <div className="animate-view-in flex min-h-dvh flex-col bg-transparent">
+      <header className="atelier-bar safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule-strong)] px-4 pb-3 shadow-[0_2px_10px_rgba(30,27,24,0.04)]">
         <button
           type="button"
           onClick={onBack}
@@ -68,9 +68,9 @@ export function ColorMatchSheet({
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-4 pb-28 pt-2">
         {/* Touching split swatch plate so eye judges colour directly */}
         <section className="overflow-hidden rounded-[18px] shadow-[var(--shadow-card)]">
-          <div className="grid h-40 grid-cols-2">
+          <div className="grid h-44 grid-cols-2">
             <div
-              className="flex flex-col justify-end p-4"
+              className="swatch-weave flex flex-col justify-end p-4"
               style={{
                 backgroundColor: sampled.hex,
                 color: getReadableTextColor(sampled.hex),
@@ -82,7 +82,7 @@ export function ColorMatchSheet({
               </span>
             </div>
             <div
-              className="flex flex-col justify-end p-4 transition-colors duration-200"
+              className="swatch-weave flex flex-col justify-end p-4 transition-colors duration-200"
               style={{
                 backgroundColor: selectedColor?.hex ?? "#edeae2",
                 color: getReadableTextColor(selectedColor?.hex ?? "#edeae2"),
@@ -94,7 +94,7 @@ export function ColorMatchSheet({
               </span>
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--surface)] px-4 py-2.5 text-xs text-[var(--ink-secondary)]">
+          <div className="stitch-rule flex flex-wrap items-center justify-between gap-2 bg-[var(--surface-raised)] px-4 py-2.5 text-xs text-[var(--ink-secondary)]">
             {(() => {
               const nearestGap =
                 matches.length >= 2
@@ -122,6 +122,35 @@ export function ColorMatchSheet({
                   <span className="min-w-0 flex-1 text-[11px] text-[var(--ink-secondary)]">
                     {est.reasons[0] ?? `Compare against your ${config.itemNoun} in daylight.`}
                   </span>
+                </>
+              );
+            })()}
+          </div>
+          <div className="stitch-rule grid grid-cols-2 gap-x-3 gap-y-1.5 bg-[var(--surface-subtle)] px-4 py-2.5 text-[10.5px] text-[var(--ink-secondary)]">
+            {(() => {
+              const hsl = rgbToHsl(sampled.rgb);
+              return (
+                <>
+                  <div className="tabular flex justify-between gap-2">
+                    <span className="text-[var(--ink-muted)]">HEX</span>
+                    <span className="font-medium text-[var(--ink)]">{sampled.hex.toUpperCase()}</span>
+                  </div>
+                  <div className="tabular flex justify-between gap-2">
+                    <span className="text-[var(--ink-muted)]">RGB</span>
+                    <span className="font-medium text-[var(--ink)]">{sampled.rgb.join(", ")}</span>
+                  </div>
+                  <div className="tabular flex justify-between gap-2">
+                    <span className="text-[var(--ink-muted)]">HSL</span>
+                    <span className="font-medium text-[var(--ink)]">
+                      {Math.round(hsl[0])}°, {Math.round(hsl[1])}%, {Math.round(hsl[2])}%
+                    </span>
+                  </div>
+                  <div className="tabular flex justify-between gap-2">
+                    <span className="text-[var(--ink-muted)]">Lab</span>
+                    <span className="font-medium text-[var(--ink)]">
+                      {sampled.labD50.map((v) => Math.round(v)).join(", ")}
+                    </span>
+                  </div>
                 </>
               );
             })()}

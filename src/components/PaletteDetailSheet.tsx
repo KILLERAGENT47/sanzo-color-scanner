@@ -17,6 +17,11 @@ import { analyzePaletteHarmony } from "@/lib/color-harmony";
 import { exportPaletteCardPng } from "@/lib/export-card";
 import { hapticTap } from "@/lib/haptics";
 import { MODE_CONFIG } from "@/lib/modes";
+import {
+  exportPaletteAsCssVars,
+  exportPaletteAsSvg,
+  exportPaletteAsTailwindConfig,
+} from "@/lib/palette-export";
 import type { AppMode, Palette, SlotAssignment } from "@/lib/types";
 
 interface PaletteDetailSheetProps {
@@ -377,6 +382,33 @@ export function PaletteDetailSheet({
               Try this palette in Outfit Builder
             </button>
           )}
+
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { id: "export-css", label: "Copy CSS", run: () => exportPaletteAsCssVars(palette.colors, `plate-${palette.id}`) },
+              { id: "export-tw", label: "Tailwind", run: () => exportPaletteAsTailwindConfig(palette.colors, `plate-${palette.id}`) },
+              { id: "export-svg", label: "Copy SVG", run: () => exportPaletteAsSvg(palette.colors, `Combination No. ${palette.id}`) },
+            ].map((item) => {
+              const copied = copiedKey === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => void copyValue(item.id, item.run())}
+                  className="btn-tactile flex h-9 items-center justify-center gap-1 rounded-[10px] border border-[var(--rule-strong)] bg-[var(--paper)] text-[11px] font-medium text-[var(--ink)] hover:bg-[var(--paper-deep)]"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3 w-3" strokeWidth={2} />
+                      Copied
+                    </>
+                  ) : (
+                    item.label
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
           <div className="flex gap-2.5 pt-1">
             <button

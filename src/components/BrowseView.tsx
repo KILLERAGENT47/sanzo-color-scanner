@@ -103,11 +103,11 @@ export function BrowseView({
   const shown = rankedItems.slice(0, visibleCount);
 
   return (
-    <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
+    <div className="animate-view-in flex min-h-dvh flex-col bg-transparent">
+      <header className="atelier-bar safe-top sticky top-0 z-20 border-b border-[var(--rule-strong)] px-4 pb-3 shadow-[0_2px_10px_rgba(30,27,24,0.04)]">
         <div className="mx-auto max-w-2xl">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="font-display text-[28px] leading-none text-[var(--ink)]">
+            <span className="font-editorial text-[34px] leading-none text-[var(--ink)]">
               {favoritesOnly ? "Saved combinations" : "Dictionary"}
             </span>
             <button
@@ -369,7 +369,7 @@ export function BrowseView({
                 return (
                   <article
                     key={palette.id}
-                    className="card-surface flex flex-col overflow-hidden rounded-[14px] transition-transform duration-150 active:scale-[0.98]"
+                    className="btn-tactile card-surface flex flex-col overflow-hidden rounded-[16px] p-1"
                   >
                     <button
                       type="button"
@@ -377,7 +377,7 @@ export function BrowseView({
                       className="block w-full text-left"
                     >
                       <div
-                        className="relative grid h-24 w-full"
+                        className="swatch-weave relative grid h-24 w-full overflow-hidden rounded-[11px]"
                         style={{
                           gridTemplateColumns: `repeat(${palette.colors.length}, minmax(0, 1fr))`,
                         }}
@@ -401,12 +401,13 @@ export function BrowseView({
                       </div>
                     </button>
 
-                    <div className="flex flex-1 flex-col justify-between gap-1 px-2.5 pb-2.5 pt-2">
+                    <div className="stitch-rule mx-1.5 mt-1.5 opacity-60" />
+                    <div className="flex flex-1 flex-col justify-between gap-1 px-2 pb-1.5 pt-1.5">
                       <div className="flex items-center justify-between gap-1">
                         <button
                           type="button"
                           onClick={() => setActivePalette(palette)}
-                          className="tabular text-xs font-semibold text-[var(--ink)]"
+                          className="font-editorial tabular text-[19px] leading-none text-[var(--ink)]"
                         >
                           No. {palette.id}
                         </button>

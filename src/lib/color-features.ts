@@ -24,6 +24,7 @@ export interface HarmonyProfileConfig {
     | "complementary"
     | "analogous"
     | "triadic"
+    | "tetradic"
     | "split_complementary"
     | "monochromatic";
   readonly targetAngle: number;
@@ -67,6 +68,15 @@ export const HARMONY_PROFILES: Record<HarmonyProfileConfig["id"], HarmonyProfile
     targetAngle: 120,
     sigma: 26,
     targetLightnessDiff: 32,
+    lightnessSigma: 24,
+    targetChromaDiff: 20,
+    chromaSigma: 22,
+  },
+  tetradic: {
+    id: "tetradic",
+    targetAngle: 90,
+    sigma: 28,
+    targetLightnessDiff: 30,
     lightnessSigma: 24,
     targetChromaDiff: 20,
     chromaSigma: 22,
@@ -211,6 +221,14 @@ export function scoreHarmonyFeatures(
     else if (maxD <= 58) detectedPattern = "Analogous";
     else if (validHueDeltas.length >= 3 && maxD >= 145 && minD <= 58) {
       detectedPattern = "Split-complementary";
+    } else if (
+      labs.length >= 4 &&
+      validHueDeltas.length >= 6 &&
+      maxD >= 150 &&
+      minD >= 62 &&
+      minD <= 118
+    ) {
+      detectedPattern = "Tetradic";
     } else if (
       validHueDeltas.length >= 3 &&
       validHueDeltas.every((d) => d >= 80 && d <= 155)

@@ -143,9 +143,7 @@ export function retrievePalettesForScannedLab(
   for (const cand of candidateMap.values()) {
     const palettes = options.size
       ? filterPalettesByColorsAndSize([cand.hex], options.size)
-      : getAllColors()
-          .find((c) => c.hex === cand.hex)
-          ?.combinations.map((id) => ({ id })) ?? [];
+      : getColorByHex(cand.hex)?.combinations.map((id) => ({ id })) ?? [];
 
     for (const p of palettes) {
       const baseMatch = Math.exp(-cand.distance / tau);

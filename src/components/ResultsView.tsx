@@ -133,8 +133,8 @@ export function ResultsView({
   };
 
   return (
-    <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
+    <div className="animate-view-in flex min-h-dvh flex-col bg-transparent">
+      <header className="atelier-bar safe-top sticky top-0 z-20 border-b border-[var(--rule-strong)] px-4 pb-3 shadow-[0_2px_10px_rgba(30,27,24,0.04)]">
         <div className="mx-auto max-w-2xl">
           <div className="flex items-center justify-between gap-2">
             <button
@@ -295,11 +295,11 @@ export function ResultsView({
               return (
                 <article
                   key={palette.id}
-                  className="card-surface overflow-hidden rounded-[18px]"
+                  className="card-lifted overflow-hidden rounded-[18px] p-1.5"
                 >
-                  {/* Full-bleed edge-to-edge pigment band */}
+                  {/* Woven dyed-cloth swatch band */}
                   <div
-                    className="grid h-32 w-full"
+                    className="swatch-weave grid h-32 w-full overflow-hidden rounded-[12px]"
                     style={{
                       gridTemplateColumns: `repeat(${palette.colors.length}, minmax(0, 1fr))`,
                     }}
@@ -320,7 +320,7 @@ export function ResultsView({
                         >
                           <div className="flex items-start justify-between">
                             {(isBase || isPair) ? (
-                              <span className="rounded-full bg-black/50 px-2 py-0.5 text-[10px] font-medium text-white">
+                              <span className="rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white">
                                 {isBase ? "Base" : "2nd"}
                               </span>
                             ) : (
@@ -338,10 +338,11 @@ export function ResultsView({
                     })}
                   </div>
 
-                  {/* Clean plate footer */}
-                  <div className="flex items-center justify-between px-4 pb-2 pt-3">
+                  {/* Stitched swatch-card footer */}
+                  <div className="stitch-rule mx-2 mt-2" />
+                  <div className="flex items-center justify-between px-2.5 pb-2 pt-2.5">
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                      <span className="font-display tabular text-[22px] leading-none text-[var(--ink)]">
+                      <span className="font-editorial tabular text-[26px] leading-none text-[var(--ink)]">
                         No. {palette.id}
                       </span>
                       <span className="tabular text-xs text-[var(--ink-muted)]">

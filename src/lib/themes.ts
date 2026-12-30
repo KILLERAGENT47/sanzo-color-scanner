@@ -17,12 +17,12 @@ export interface SanzoTheme {
 export const SANZO_THEMES: readonly SanzoTheme[] = [
   {
     id: "washi",
-    name: "Studio Slate",
-    plateHint: "No. 137 · Etruscan Red",
-    paper: "#eef0f3",
-    paperDeep: "#e1e5eb",
-    ink: "#12161f",
-    accent: "#c5483a",
+    name: "Washi & Sumi",
+    plateHint: "No. 137 · Hanko Vermilion",
+    paper: "#ede7dc",
+    paperDeep: "#dfd6c7",
+    ink: "#1e1b18",
+    accent: "#a83c2d",
   },
   {
     id: "indigo",

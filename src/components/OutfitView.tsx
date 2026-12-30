@@ -373,10 +373,10 @@ export function OutfitView({
   // --- Sub-view 1: Outfit Tab Home ---
   if (subView === "home") {
     return (
-      <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
+      <div className="animate-view-in flex min-h-dvh flex-col bg-transparent">
         <header className="safe-top px-5 pb-3 pt-4">
           <div className="mx-auto max-w-md">
-            <h1 className="font-display text-[38px] leading-none tracking-[-0.01em] text-[var(--ink)]">
+            <h1 className="font-editorial text-[42px] leading-[0.98] text-[var(--ink)]">
               Outfit
             </h1>
             <p className="mt-1.5 text-sm text-[var(--ink-secondary)]">
@@ -618,8 +618,8 @@ export function OutfitView({
   if (subView === "pick") {
     const orderedPreview = sortPiecesByWearingOrder(selectedPieceIds);
     return (
-      <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
-        <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
+      <div className="animate-view-in flex min-h-dvh flex-col bg-transparent">
+        <header className="atelier-bar safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule-strong)] px-4 pb-3 shadow-[0_2px_10px_rgba(30,27,24,0.04)]">
           <button
             type="button"
             onClick={() => onSubViewChange("home")}
@@ -723,8 +723,8 @@ export function OutfitView({
   const activeSlot = slots.find((s) => s.pieceId === activePieceId) ?? null;
 
   return (
-    <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
-      <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
+    <div className="animate-view-in flex min-h-dvh flex-col bg-transparent">
+      <header className="atelier-bar safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule-strong)] px-4 pb-3 shadow-[0_2px_10px_rgba(30,27,24,0.04)]">
         <button
           type="button"
           onClick={() => onSubViewChange("home")}

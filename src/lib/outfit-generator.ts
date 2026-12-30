@@ -30,6 +30,7 @@ export interface GeneratedOutfitCandidate {
 }
 
 const DEFAULT_BLUEPRINTS: Record<OutfitPieceCount, readonly GarmentRole[]> = {
+  2: roleRules.defaultBlueprints["2"] as GarmentRole[],
   3: roleRules.defaultBlueprints["3"] as GarmentRole[],
   4: roleRules.defaultBlueprints["4"] as GarmentRole[],
   5: roleRules.defaultBlueprints["5"] as GarmentRole[],

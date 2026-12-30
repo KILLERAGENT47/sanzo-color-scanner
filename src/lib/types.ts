@@ -150,7 +150,9 @@ export type HSL = readonly [number, number, number]; // [0..360, 0..100, 0..100]
 export type HSV = readonly [number, number, number]; // [0..360, 0..100, 0..100]
 export type LCh = readonly [number, number, number]; // [0..100, >=0, 0..360)
 
-export type OutfitPieceCount = 3 | 4 | 5;
+export type OutfitPieceCount = 2 | 3 | 4 | 5;
+
+export type GarmentPattern = "solid" | "stripe" | "check" | "print" | "textured";
 
 export type GarmentRole =
   | "top"

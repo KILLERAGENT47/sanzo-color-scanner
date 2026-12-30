@@ -57,8 +57,13 @@ const PALETTES: readonly Palette[] = Array.from(paletteMap.entries())
   });
 
 const PALETTE_BY_ID = new Map<number, Palette>();
+const PALETTE_HEX_SETS = new Map<number, ReadonlySet<string>>();
 for (const palette of PALETTES) {
   PALETTE_BY_ID.set(palette.id, palette);
+  PALETTE_HEX_SETS.set(
+    palette.id,
+    new Set(palette.colors.map((c) => c.hex))
+  );
 }
 
 export function getAllColors(): readonly SanzoColor[] {
@@ -114,20 +119,44 @@ export function filterPalettesByColorsAndSize(
   colorHexes: readonly string[],
   size?: PaletteSize
 ): readonly Palette[] {
-  const requiredHexes = Array.from(
-    new Set(
-      colorHexes
-        .map((hex) => getColorByHex(hex)?.hex)
-        .filter((hex): hex is string => Boolean(hex))
-    )
-  );
-  if (requiredHexes.length === 0) return [];
+  const seen = new Set<string>();
+  const requiredColors: SanzoColor[] = [];
+  for (const hex of colorHexes) {
+    const color = getColorByHex(hex);
+    if (color && !seen.has(color.hex)) {
+      seen.add(color.hex);
+      requiredColors.push(color);
+    }
+  }
+  if (requiredColors.length === 0) return [];
 
-  return PALETTES.filter(
-    (palette) =>
-      (size === undefined || palette.size === size) &&
-      requiredHexes.every((hex) => palette.colors.some((color) => color.hex === hex))
-  );
+  let anchor = requiredColors[0];
+  for (let i = 1; i < requiredColors.length; i++) {
+    if (requiredColors[i].combinations.length < anchor.combinations.length) {
+      anchor = requiredColors[i];
+    }
+  }
+
+  const results: Palette[] = [];
+  for (const id of anchor.combinations) {
+    const palette = PALETTE_BY_ID.get(id);
+    if (!palette) continue;
+    if (size !== undefined && palette.size !== size) continue;
+    if (requiredColors.length > 1) {
+      const hexSet = PALETTE_HEX_SETS.get(id);
+      if (!hexSet) continue;
+      let match = true;
+      for (const req of requiredColors) {
+        if (!hexSet.has(req.hex)) {
+          match = false;
+          break;
+        }
+      }
+      if (!match) continue;
+    }
+    results.push(palette);
+  }
+  return results;
 }
 
 export function getAvailablePaletteSizesForColor(baseColorHex: string): readonly PaletteSize[] {

@@ -45,6 +45,7 @@
     }
   },
   "defaultBlueprints": {
+    "2": ["top", "trousers"],
     "3": ["top", "trousers", "footwear"],
     "4": ["top", "outerwear", "trousers", "footwear"],
     "5": ["top", "outerwear", "trousers", "footwear", "bag"]

@@ -19,7 +19,7 @@ export function TabViewSkeleton({ variant, activeTab }: TabViewSkeletonProps) {
     <div
       role="status"
       aria-label={label}
-      className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]"
+      className="animate-view-in flex min-h-dvh flex-col bg-transparent"
     >
       <header className="safe-top sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
@@ -122,7 +122,7 @@ export function CameraViewSkeleton() {
     <div
       role="status"
       aria-label="Opening Combo Chooser"
-      className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]"
+      className="animate-view-in flex min-h-dvh flex-col bg-transparent"
     >
       <header className="safe-top sticky top-0 z-20 flex items-center justify-between border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
         <div className="skeleton h-9 w-20 rounded-full" />

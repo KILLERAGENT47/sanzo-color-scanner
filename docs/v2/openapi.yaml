@@ -1,0 +1,534 @@
+openapi: 3.1.0
+info:
+  title: One Drip API
+  version: 1.0.0
+  description: |
+    Cloud-first REST contract for One Drip v2 (wardrobe sync, colour-science recommendations,
+    dataset versioning, and async GPU vision jobs). All error responses use RFC 9457
+    `application/problem+json`. Collection endpoints use keyset cursor pagination.
+servers:
+  - url: https://api.onedrip.app/v1
+    description: Production v1 (placeholder domain)
+security:
+  - bearerAuth: []
+
+paths:
+  /healthz:
+    get:
+      summary: Liveness probe
+      security: []
+      responses:
+        "200":
+          description: Process is alive
+
+  /readyz:
+    get:
+      summary: Readiness probe (DB and queue reachable)
+      security: []
+      responses:
+        "200":
+          description: Ready to receive traffic
+        "503":
+          $ref: "#/components/responses/ProblemError"
+
+  /datasets:
+    get:
+      summary: List published dataset versions for delta syncing
+      responses:
+        "200":
+          description: Dataset manifest
+          headers:
+            ETag:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/DatasetVersion"
+
+  /palettes:
+    get:
+      summary: Query Wada, lookbook, or generated palettes
+      parameters:
+        - name: source
+          in: query
+          schema: { type: string, enum: [wada, lookbook, generated, user] }
+        - name: size
+          in: query
+          schema: { type: integer, enum: [2, 3, 4, 5] }
+        - name: colorHex
+          in: query
+          schema: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: Paginated palette list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, nextCursor]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Palette"
+                  nextCursor:
+                    type: [string, "null"]
+        "422":
+          $ref: "#/components/responses/ProblemError"
+
+  /me:
+    get:
+      summary: Current user profile and subscription/credits balance
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          $ref: "#/components/responses/ProblemError"
+    delete:
+      summary: Permanently erase account, database records, and stored media
+      responses:
+        "204":
+          description: Account erased
+
+  /me/skin-tone:
+    put:
+      summary: Upsert Monk Skin Tone (MST 1-10) summary (no selfie stored)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SkinToneInput"
+      responses:
+        "200":
+          description: Updated skin tone profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SkinToneInput"
+        "422":
+          $ref: "#/components/responses/ProblemError"
+
+  /media/upload-url:
+    post:
+      summary: Request short-lived presigned PUT URL for WebP/JPEG/PNG upload
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [purpose, mimeType, byteSize]
+              properties:
+                purpose:
+                  type: string
+                  enum: [garment_source, garment_crop, tryon_render, share_card]
+                mimeType:
+                  type: string
+                  enum: [image/webp, image/jpeg, image/png]
+                byteSize:
+                  type: integer
+                  minimum: 1
+                  maximum: 10485760
+      responses:
+        "201":
+          description: Presigned upload target created
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [assetId, uploadUrl, expiresAt]
+                properties:
+                  assetId: { type: string, format: uuid }
+                  uploadUrl: { type: string, format: uri }
+                  expiresAt: { type: string, format: date-time }
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /wardrobe-items:
+    get:
+      summary: List user wardrobe items
+      parameters:
+        - name: role
+          in: query
+          schema: { type: string, enum: [top, trousers, outerwear, footwear, bag, accessory] }
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: Paginated wardrobe items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, nextCursor]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/WardrobeItem"
+                  nextCursor: { type: [string, "null"] }
+    post:
+      summary: Add wardrobe item
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WardrobeItemInput"
+      responses:
+        "201":
+          description: Created wardrobe item
+          headers:
+            Location: { schema: { type: string } }
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WardrobeItem"
+
+  /wardrobe-items/{itemId}:
+    parameters:
+      - name: itemId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      summary: Update wardrobe item (optimistic concurrency via If-Match)
+      parameters:
+        - name: If-Match
+          in: header
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              $ref: "#/components/schemas/WardrobeItemInput"
+      responses:
+        "200":
+          description: Updated item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WardrobeItem"
+        "412":
+          $ref: "#/components/responses/ProblemError"
+    delete:
+      summary: Remove wardrobe item
+      responses:
+        "204":
+          description: Deleted
+
+  /outfits:
+    get:
+      summary: List saved outfits
+      parameters:
+        - name: cursor
+          in: query
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        "200":
+          description: Paginated outfits
+    post:
+      summary: Save a new outfit
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "201":
+          description: Outfit saved
+
+  /recommendations:
+    post:
+      summary: Compute ranked outfit recommendations synchronously (deterministic math engine)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pieces, pieceCount]
+              properties:
+                pieces:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [id, role]
+                    properties:
+                      id: { type: string }
+                      role: { type: string, enum: [top, trousers, outerwear, footwear, bag, accessory] }
+                      colorHex: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+                      locked: { type: boolean }
+                pieceCount:
+                  type: integer
+                  enum: [3, 4, 5]
+                includeTheory:
+                  type: boolean
+                  default: true
+      responses:
+        "200":
+          description: Ranked combinations with explainable score breakdowns
+
+  /jobs:
+    post:
+      summary: Queue an async GPU vision or try-on job
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [jobType, inputAssetId]
+              properties:
+                jobType:
+                  type: string
+                  enum: [segment_garment, extract_attributes, render_tryon, embed_item]
+                inputAssetId:
+                  type: string
+                  format: uuid
+      responses:
+        "202":
+          description: Job queued
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiJob"
+        "402":
+          $ref: "#/components/responses/ProblemError"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+
+  /jobs/{jobId}:
+    get:
+      summary: Poll async AI job status
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Current job state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiJob"
+
+  /jobs/{jobId}/cancel:
+    post:
+      summary: Cancel a queued job and refund reserved GPU credits
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Job cancelled
+
+  /feedback-events:
+    post:
+      summary: Append explicit user preference feedback for future ranking updates
+      responses:
+        "201":
+          description: Event recorded
+
+  /imports/local-backup:
+    post:
+      summary: One-shot idempotent import of v27 localStorage exportBackupJson() payload
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Import summary (imported counts and skipped invalid items)
+        "422":
+          $ref: "#/components/responses/ProblemError"
+
+  /webhooks/billing:
+    post:
+      summary: Signed billing webhook (Standard Webhooks HMAC-SHA256)
+      security: []
+      parameters:
+        - name: webhook-id
+          in: header
+          required: true
+          schema: { type: string }
+        - name: webhook-timestamp
+          in: header
+          required: true
+          schema: { type: string }
+        - name: webhook-signature
+          in: header
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Webhook acknowledged
+        "401":
+          $ref: "#/components/responses/ProblemError"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    ProblemError:
+      description: RFC 9457 Problem Details
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    RateLimited:
+      description: Too Many Requests
+      headers:
+        Retry-After: { schema: { type: integer } }
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+  schemas:
+    ProblemDetails:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        traceId: { type: string }
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              pointer: { type: string }
+              detail: { type: string }
+
+    DatasetVersion:
+      type: object
+      required: [datasetKey, versionTag, checksum, publishedAt]
+      properties:
+        datasetKey: { type: string }
+        versionTag: { type: string }
+        checksum: { type: string }
+        publishedAt: { type: string, format: date-time }
+
+    Palette:
+      type: object
+      required: [id, source, size, colors]
+      properties:
+        id: { type: string }
+        source: { type: string, enum: [wada, lookbook, generated, user] }
+        sourcePaletteId: { type: [integer, "null"] }
+        size: { type: integer, enum: [2, 3, 4, 5] }
+        colors:
+          type: array
+          items:
+            type: object
+            required: [name, hex]
+            properties:
+              name: { type: string }
+              hex: { type: string }
+
+    UserProfile:
+      type: object
+      required: [id, email, role, tier, gpuCreditsRemaining]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { type: string, enum: [user, editor, admin] }
+        tier: { type: string, enum: [free, pro] }
+        gpuCreditsRemaining: { type: integer }
+
+    SkinToneInput:
+      type: object
+      required: [mst, undertone, source]
+      properties:
+        mst: { type: integer, minimum: 1, maximum: 10 }
+        undertone: { type: string, enum: [warm, cool, neutral, olive] }
+        source: { type: string, enum: [manual, photo] }
+        ita: { type: number }
+        hueAngle: { type: number }
+
+    WardrobeItemInput:
+      type: object
+      required: [label, role, layer, actualHex]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 120 }
+        role: { type: string, enum: [top, trousers, outerwear, footwear, bag, accessory] }
+        layer: { type: integer, minimum: 1, maximum: 4 }
+        actualHex: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+        mediaAssetId: { type: [string, "null"], format: uuid }
+        fabric: { type: [string, "null"] }
+        pattern: { type: [string, "null"] }
+
+    WardrobeItem:
+      allOf:
+        - $ref: "#/components/schemas/WardrobeItemInput"
+        - type: object
+          required: [id, createdAt, updatedAt]
+          properties:
+            id: { type: string, format: uuid }
+            imageUrl: { type: [string, "null"], format: uri }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+
+    AiJob:
+      type: object
+      required: [id, jobType, status, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        jobType: { type: string, enum: [segment_garment, extract_attributes, render_tryon, embed_item] }
+        status: { type: string, enum: [queued, running, succeeded, failed, cancelled] }
+        outputAssetUrl: { type: [string, "null"], format: uri }
+        result: { type: [object, "null"] }
+        error:
+          oneOf:
+            - $ref: "#/components/schemas/ProblemDetails"
+            - type: "null"
+        createdAt: { type: string, format: date-time }

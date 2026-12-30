@@ -31,7 +31,7 @@ import type {
   UserFeedbackEvent,
 } from "@/lib/types";
 
-const PIECE_COUNTS: readonly OutfitPieceCount[] = [3, 4, 5];
+const PIECE_COUNTS: readonly OutfitPieceCount[] = [2, 3, 4, 5];
 const PROFILE_IDS: readonly HarmonyProfileConfig["id"][] = [
   "balanced",
   "complementary",

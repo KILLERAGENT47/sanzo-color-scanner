@@ -140,7 +140,7 @@ export function WardrobeView({
   };
 
   return (
-    <div className="animate-view-in flex min-h-dvh flex-col bg-[var(--paper)]">
+    <div className="animate-view-in flex min-h-dvh flex-col bg-transparent">
       <input
         ref={fileRef}
         type="file"
@@ -150,10 +150,10 @@ export function WardrobeView({
         aria-hidden="true"
       />
 
-      <header className="safe-top sticky top-0 z-20 border-b border-[var(--rule)] bg-[var(--surface)] px-4 pb-3">
+      <header className="atelier-bar safe-top sticky top-0 z-20 border-b border-[var(--rule-strong)] px-4 pb-3 shadow-[0_2px_10px_rgba(30,27,24,0.04)]">
         <div className="mx-auto flex max-w-2xl items-baseline justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="font-display text-[28px] leading-none text-[var(--ink)]">
+            <h1 className="font-editorial text-[34px] leading-none text-[var(--ink)]">
               Wardrobe
             </h1>
             <p className="mt-1 truncate text-xs text-[var(--ink-muted)]">
